@@ -1,14 +1,14 @@
-name: marionette_mcp_workspace
+name: pinocchio_mcp_workspace
 publish_to: none
 
 environment:
   sdk: ^3.6.0
 
 workspace:
-  - packages/marionette_mcp
-  - packages/marionette_cli
-  - packages/marionette_flutter
-  - packages/marionette_logging
-  - packages/marionette_logger
+  - packages/pinocchio_mcp
+  - packages/pinocchio_cli
+  - packages/pinocchio_flutter
+  - packages/pinocchio_logging
+  - packages/pinocchio_logger
   - example
   - tool

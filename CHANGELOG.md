@@ -13,18 +13,18 @@
 
 # 0.4.0
 
-- Add `marionette_cli` package with multi-instance CLI support
+- Add `pinocchio_cli` package with multi-instance CLI support
 - Add `call_custom_extension` tool for arbitrary VM service extensions
-- Add custom extension registry with `registerMarionetteExtension`
+- Add custom extension registry with `registerPinocchioExtension`
 - Add focused selector to `enter_text`
 - Add version compatibility check on connect
-- Decouple logging from `marionette_flutter` into `marionette_logger` and `marionette_logging`
+- Decouple logging from `pinocchio_flutter` into `pinocchio_logger` and `pinocchio_logging`
 - Improve `ScrollSimulator` with reverse scrolling direction and configurable max scroll attempts
 - Fix tap matching widgets behind modal route barriers
 - Fix `onChanged` not being called on `enter_text`
 - Fix pointer device collision with macOS mouse cursor
 - Fix extracted text not being exposed in interactive elements
-- Ensure correct status code range in `MarionetteExtensionError`
+- Ensure correct status code range in `PinocchioExtensionError`
 
 # 0.3.0
 
@@ -49,7 +49,7 @@
 # 0.2.2
 
 - Add compatibility for Copilot `initialize` call
-- Make configuration parameter optional in `MarionetteBinding.ensureInitialized()`
+- Make configuration parameter optional in `PinocchioBinding.ensureInitialized()`
 
 # 0.2.1
 
@@ -68,7 +68,7 @@
 
 # 0.1.0
 
-- Initial version of Marionette MCP
+- Initial version of Pinocchio MCP
 - Support for getting the interactive widget tree
 - Support for entering text
 - Support for tapping and scrolling

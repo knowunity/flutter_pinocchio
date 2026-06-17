@@ -21,7 +21,7 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              'Welcome to Marionette Example',
+              'Welcome to Pinocchio Example',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 12),

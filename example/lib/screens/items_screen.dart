@@ -19,7 +19,7 @@ class ItemsScreen extends StatelessWidget {
             key: ValueKey('item_$index'),
             leading: CircleAvatar(child: Text('${index + 1}')),
             title: Text('Item $index'),
-            subtitle: const Text('Scroll target for marionette.scrollTo'),
+            subtitle: const Text('Scroll target for pinocchio.scrollTo'),
           );
         },
       ),

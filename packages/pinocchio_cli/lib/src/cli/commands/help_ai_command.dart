@@ -1,0 +1,379 @@
+import 'dart:io';
+
+import 'package:args/command_runner.dart';
+
+class HelpAiCommand extends Command<int> {
+  @override
+  String get name => 'help-ai';
+
+  @override
+  String get description =>
+      'Print a comprehensive CLI reference designed for AI agent consumption.';
+
+  @override
+  int run() {
+    stdout.writeln(_reference);
+    return 0;
+  }
+}
+
+const _reference = r'''
+# Pinocchio CLI — AI Agent Reference
+
+Pinocchio CLI controls Flutter apps running in debug mode. It supports
+multiple simultaneous app instances via a named instance registry, or direct
+URI connections for fully stateless operation.
+
+## Workflow
+
+### Option A: Named Instances (stateful)
+
+1. Start your Flutter app(s) in debug mode and note VM service URI(s)
+   (printed in console, e.g., ws://127.0.0.1:XXXXX/ws).
+2. Register each app: `pinocchio register <name> <uri>`
+3. Interact using: `pinocchio -i <name> <command> [args]`
+4. Clean up when done: `pinocchio unregister <name>`
+
+### Option B: Direct URI (stateless)
+
+1. Start your Flutter app in debug mode and note the VM service URI.
+2. Interact directly: `pinocchio --uri <ws-uri> <command> [args]`
+
+No registration, no cleanup, no files on disk. Each command opens a fresh
+WebSocket connection, executes, and disconnects.
+
+## Global Options
+
+  -i, --instance <name>    Target instance (required unless --uri is used)
+      --uri <ws-uri>       VM service WebSocket URI — bypasses registry,
+                           mutually exclusive with --instance
+      --timeout <seconds>  Connection timeout (default: 5)
+
+## Commands
+
+### register <name> <uri>
+
+Register a Flutter app instance.
+
+  Arguments:
+    name   Alphanumeric identifier [a-zA-Z0-9_-]+
+    uri    VM service WebSocket URI (e.g., ws://127.0.0.1:8181/ws)
+
+  Example:
+    pinocchio register my-app ws://127.0.0.1:8181/ws
+
+  Output (stdout):
+    Registered instance "my-app" → ws://127.0.0.1:8181/ws
+
+  Output if overwriting (stderr):
+    Updated existing instance "my-app" → ws://127.0.0.1:8181/ws
+
+  Exit codes: 0 success, 64 invalid name/usage
+
+---
+
+### unregister <name>
+
+Remove a registered instance.
+
+  Arguments:
+    name   Instance name to remove
+
+  Example:
+    pinocchio unregister my-app
+
+  Output (stdout):
+    Unregistered instance "my-app".
+
+  Output if not found (stderr, exit 1):
+    Instance "my-app" not found.
+
+---
+
+### list
+
+List all registered instances.
+
+  Example:
+    pinocchio list
+
+  Output (stdout):
+    Registered instances:
+
+      my-app
+        URI: ws://127.0.0.1:8181/ws
+        Registered: 2026-02-12 15:30:00.000
+
+  Output if empty (stdout):
+    No instances registered.
+
+---
+
+### get-interactive-elements
+
+List interactive UI elements in the app's widget tree.
+
+  Requires: -i <instance> or --uri <ws-uri>
+
+  Examples:
+    pinocchio -i my-app get-interactive-elements
+    pinocchio --uri ws://127.0.0.1:8181/ws get-interactive-elements
+
+  Output (stdout), one line per element:
+    Found 3 interactive element(s):
+
+    Type: ElevatedButton, Key: "submit_button", Text: "Submit"
+    Type: TextField, Key: "email_field"
+    Type: IconButton, Text: ""
+
+  Each element may have: type, key, text, and additional properties.
+  Use the key or text values as matchers for tap, enter-text, scroll-to.
+
+---
+
+### tap
+
+Tap an element. Provide exactly one matching strategy.
+
+  Requires: -i <instance> or --uri <ws-uri>
+
+  Options:
+    --key <string>    Match by ValueKey<String> (most reliable)
+    --text <string>   Match by visible text content
+    --type <string>   Match by widget type name (e.g., ElevatedButton)
+    --x <number>      X screen coordinate (use with --y)
+    --y <number>      Y screen coordinate (use with --x)
+
+  Examples:
+    pinocchio -i my-app tap --key submit_button
+    pinocchio -i my-app tap --text "Submit"
+    pinocchio --uri ws://127.0.0.1:8181/ws tap --key submit_button
+    pinocchio -i my-app tap --x 100 --y 200
+
+  Output (stdout):
+    Tapped element matching {key: submit_button}
+
+---
+
+### enter-text
+
+Enter text into a text field.
+
+  Requires: -i <instance> or --uri <ws-uri>
+
+  Options (all required):
+    --key <string>      Match text field by key (or use --text)
+    --text <string>     Match text field by visible text
+    --input <string>    Text to enter (mandatory)
+
+  Example:
+    pinocchio -i my-app enter-text --key email_field --input "user@example.com"
+
+  Output (stdout):
+    Entered text into element matching {key: email_field}
+
+---
+
+### press-back-button
+
+Simulate a system back button press (Android back / iOS swipe-back).
+
+  Requires: -i <instance> or --uri <ws-uri>
+
+  Example:
+    pinocchio -i my-app press-back-button
+
+  Output (stdout):
+    Back button pressed, route was popped
+
+  Output if on root route (stdout):
+    Back button pressed, no route to pop (app may exit)
+
+  Notes:
+    - Works with Navigator, GoRouter, and other routing solutions.
+    - If the app is on the root route, the system may minimize or close the
+      app (same as real back button behavior on Android).
+    - Respects PopScope / WillPopScope widgets.
+
+---
+
+### scroll-to
+
+Scroll until an element becomes visible.
+
+  Requires: -i <instance> or --uri <ws-uri>
+
+  Options:
+    --key <string>    Match by ValueKey<String>
+    --text <string>   Match by visible text content
+
+  Example:
+    pinocchio -i my-app scroll-to --text "Bottom Item"
+
+  Output (stdout):
+    Scrolled to element matching {text: Bottom Item}
+
+---
+
+### take-screenshots
+
+Capture screenshots and save to PNG files.
+
+  Requires: -i <instance> or --uri <ws-uri>
+
+  Options:
+    -o, --output <path>   Output file path (mandatory)
+    --open                Open the file after saving
+
+  Example:
+    pinocchio -i my-app take-screenshots --output ./screenshot.png
+
+  Output (stdout):
+    Saved screenshot: ./screenshot.png
+
+  Multi-view apps produce numbered files:
+    Saved screenshot: ./screenshot.png
+    Saved screenshot: ./screenshot_1.png
+
+---
+
+### record-video
+
+Record a video of the running Flutter app and save to a WebM file.
+Requires ffmpeg to be installed.
+
+  Requires: -i <instance> or --uri <ws-uri>
+
+  Options:
+    -o, --output <path>       Output file path (mandatory, must end with .webm)
+    -d, --duration <seconds>  Recording duration — records until Ctrl+C if not set
+    --width <pixels>          Video width in pixels
+    --height <pixels>         Video height in pixels
+    --open                    Open the video after recording
+    --ffmpeg-path <path>      Path to ffmpeg binary (default: ffmpeg)
+    -v, --verbose             Print diagnostic details (probe response, frame counts)
+    --transport <mode>        Frame transport: auto (default), tcp, ws
+                              auto: try TCP, fall back to reverse-WS via adb
+                              tcp:  force TCP (fail if unreachable)
+                              ws:   force reverse-WS (requires adb)
+    --frame-port <port>       Use a specific TCP port for frame streaming instead
+                              of auto-negotiation (mutually exclusive with --transport ws)
+
+  Examples:
+    pinocchio -i my-app record-video --output ./recording.webm
+    pinocchio -i my-app record-video -o ./demo.webm -d 10
+    pinocchio --uri ws://127.0.0.1:8181/ws record-video -o ./recording.webm --width 1280 --height 720
+    pinocchio -i my-app record-video -o ./demo.webm --transport ws
+
+  Output (stdout):
+    Starting screencast...
+    Recording 640x480 video to ./recording.webm...
+    Press Ctrl+C to stop recording.
+    Recording complete: ./recording.webm (10s, 250 frames)
+
+  Prerequisites:
+    ffmpeg must be installed and on PATH (or specify --ffmpeg-path).
+      macOS:   brew install ffmpeg
+      Ubuntu:  sudo apt install ffmpeg
+      Windows: winget install ffmpeg
+
+  Exit codes: 0 success, 1 ffmpeg not found or recording failed, 64 invalid options
+
+---
+
+### get-logs
+
+Retrieve collected application logs.
+
+  Requires: -i <instance> or --uri <ws-uri>
+
+  Example:
+    pinocchio -i my-app get-logs
+
+  Output (stdout):
+    Collected 5 log entries:
+
+    [INFO] App started
+    [DEBUG] Loading data...
+    ...
+
+  Output if empty (stdout):
+    No logs collected.
+
+---
+
+### hot-reload
+
+Perform a hot reload of the Flutter app.
+
+  Requires: -i <instance> or --uri <ws-uri>
+
+  Example:
+    pinocchio -i my-app hot-reload
+
+  Output (stdout, exit 0):
+    Hot reload completed successfully.
+
+  Output on failure (stderr, exit 1):
+    Hot reload failed. The app may need a full restart.
+
+---
+
+### doctor
+
+Check connectivity of all registered instances.
+
+  Example:
+    pinocchio doctor
+
+  Output (stdout):
+    Checking 2 instance(s)...
+
+      my-app (ws://127.0.0.1:8181/ws) ... OK
+      other-app (ws://127.0.0.1:9090/ws) ... FAILED
+
+    Some instances are unreachable. Use "pinocchio unregister <name>" to remove stale entries.
+
+  Exit codes: 0 all reachable, 1 any unreachable
+
+---
+
+### mcp
+
+Run the Pinocchio MCP server (preserves original pinocchio_mcp behavior).
+
+  Options:
+    -l, --log-level <level>   FINEST|FINER|FINE|CONFIG|INFO|WARNING|SEVERE (default: INFO)
+    --log-file <path>         Log file path (default: stderr)
+    --sse-port <port>         Use SSE transport on this port (default: stdio)
+
+  Example:
+    pinocchio mcp
+    pinocchio mcp --sse-port 3000
+
+---
+
+## Exit Codes
+
+  0    Success
+  1    Runtime error (connection failed, command failed, app unreachable)
+  64   Usage error (missing arguments, invalid options)
+
+## Error Recovery
+
+If a command fails with a connection error, the app may have stopped.
+
+- **--instance mode**: Run `pinocchio doctor` to check all instances, then
+  `pinocchio unregister <name>` to clean up stale entries.
+- **--uri mode**: Verify the URI is correct and the app is still running.
+  Re-run `flutter run` if needed and use the new URI.
+
+## Tips
+
+- Prefer --uri for one-off interactions (no setup/cleanup overhead)
+- Prefer --instance for repeated interactions with the same app (shorter commands)
+- Prefer --key over --text for matching elements (keys are stable, text may change)
+- Run `get-interactive-elements` first to discover what's on screen before interacting
+- Instance names are alphanumeric with hyphens/underscores: [a-zA-Z0-9_-]+
+- Commands are stateless — each opens a fresh connection, so no session management needed
+''';

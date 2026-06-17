@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "marionette": {
-      "type": "stdio",
-      "command": "fvm dart run ${workspaceFolder}/packages/marionette_mcp/bin/marionette_mcp.dart -l FINEST"
-    }
-  }
-}

@@ -1,15 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
-import 'package:marionette_flutter/marionette_flutter.dart';
-import 'package:marionette_logging/marionette_logging.dart';
+import 'package:pinocchio_flutter/pinocchio_flutter.dart';
+import 'package:pinocchio_logging/pinocchio_logging.dart';
 
 import 'router.dart';
 
 void main() {
   if (kDebugMode) {
-    MarionetteBinding.ensureInitialized(
-      MarionetteConfiguration(logCollector: LoggingLogCollector()),
+    PinocchioBinding.ensureInitialized(
+      PinocchioConfiguration(logCollector: LoggingLogCollector()),
     );
     _registerNavigationExtensions();
   }
@@ -24,30 +24,30 @@ void main() {
 }
 
 void _registerNavigationExtensions() {
-  registerMarionetteExtension(
+  registerPinocchioExtension(
     name: 'appNavigation.goToPage',
     description: 'Navigates to a page by name. '
         'Requires a "page" parameter with the page name.',
     callback: (params) async {
       final page = params['page'];
       if (page == null) {
-        return MarionetteExtensionResult.invalidParams(
+        return PinocchioExtensionResult.invalidParams(
           'Missing required parameter: page',
         );
       }
       final path = availablePages[page];
       if (path == null) {
-        return MarionetteExtensionResult.error(
+        return PinocchioExtensionResult.error(
           0,
           'Unknown page: $page. Available: ${availablePages.keys.join(', ')}',
         );
       }
       router.go(path);
-      return MarionetteExtensionResult.success({'page': page, 'path': path});
+      return PinocchioExtensionResult.success({'page': page, 'path': path});
     },
   );
 
-  registerMarionetteExtension(
+  registerPinocchioExtension(
     name: 'appNavigation.getPageInfo',
     description: 'Returns the current page name, path, and a list of all '
         'available pages.',
@@ -59,7 +59,7 @@ void _registerNavigationExtensions() {
               .firstOrNull ??
           'unknown';
       final pages = availablePages.keys.toList();
-      return MarionetteExtensionResult.success({
+      return PinocchioExtensionResult.success({
         'currentPage': currentPage,
         'currentPath': location,
         'availablePages': pages,
@@ -74,7 +74,7 @@ class ExampleApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Marionette Example',
+      title: 'Pinocchio Example',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,

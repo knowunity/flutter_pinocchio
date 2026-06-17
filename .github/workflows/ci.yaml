@@ -31,87 +31,87 @@ jobs:
           cd tool
           dart pub get
 
-      - name: Install dependencies for marionette_mcp
+      - name: Install dependencies for pinocchio_mcp
         run: |
-          cd packages/marionette_mcp
+          cd packages/pinocchio_mcp
           dart pub get
 
-      - name: Install dependencies for marionette_cli
+      - name: Install dependencies for pinocchio_cli
         run: |
-          cd packages/marionette_cli
+          cd packages/pinocchio_cli
           dart pub get
 
-      - name: Install dependencies for marionette_flutter
+      - name: Install dependencies for pinocchio_flutter
         run: |
-          cd packages/marionette_flutter
+          cd packages/pinocchio_flutter
           flutter pub get
 
-      - name: Install dependencies for marionette_logger
+      - name: Install dependencies for pinocchio_logger
         run: |
-          cd packages/marionette_logger
+          cd packages/pinocchio_logger
           flutter pub get
 
-      - name: Install dependencies for marionette_logging
+      - name: Install dependencies for pinocchio_logging
         run: |
-          cd packages/marionette_logging
+          cd packages/pinocchio_logging
           flutter pub get
 
       - name: Check version.g.dart is in sync
         run: |
           dart tool/generate_version.dart
-          if ! git diff --exit-code packages/marionette_mcp/lib/src/version.g.dart; then
+          if ! git diff --exit-code packages/pinocchio_mcp/lib/src/version.g.dart; then
             echo "ERROR: version.g.dart is out of sync. Please run 'dart tool/generate_version.dart' and commit the changes."
             exit 1
           fi
 
-      - name: Analyze marionette_mcp
+      - name: Analyze pinocchio_mcp
         run: |
-          cd packages/marionette_mcp
+          cd packages/pinocchio_mcp
           dart analyze --fatal-infos lib bin
 
-      - name: Analyze marionette_cli
+      - name: Analyze pinocchio_cli
         run: |
-          cd packages/marionette_cli
+          cd packages/pinocchio_cli
           dart analyze --fatal-infos lib bin
 
-      - name: Analyze marionette_flutter
+      - name: Analyze pinocchio_flutter
         run: |
-          cd packages/marionette_flutter
+          cd packages/pinocchio_flutter
           flutter analyze --fatal-infos lib
 
-      - name: Analyze marionette_logger
+      - name: Analyze pinocchio_logger
         run: |
-          cd packages/marionette_logger
+          cd packages/pinocchio_logger
           flutter analyze --fatal-infos lib
 
-      - name: Analyze marionette_logging
+      - name: Analyze pinocchio_logging
         run: |
-          cd packages/marionette_logging
+          cd packages/pinocchio_logging
           flutter analyze --fatal-infos lib
 
-      - name: Check formatting for marionette_mcp
+      - name: Check formatting for pinocchio_mcp
         run: |
-          cd packages/marionette_mcp
+          cd packages/pinocchio_mcp
           dart format --set-exit-if-changed lib bin
 
-      - name: Check formatting for marionette_cli
+      - name: Check formatting for pinocchio_cli
         run: |
-          cd packages/marionette_cli
+          cd packages/pinocchio_cli
           dart format --set-exit-if-changed lib bin
 
-      - name: Check formatting for marionette_flutter
+      - name: Check formatting for pinocchio_flutter
         run: |
-          cd packages/marionette_flutter
+          cd packages/pinocchio_flutter
           dart format --set-exit-if-changed lib
 
-      - name: Check formatting for marionette_logger
+      - name: Check formatting for pinocchio_logger
         run: |
-          cd packages/marionette_logger
+          cd packages/pinocchio_logger
           dart format --set-exit-if-changed lib
 
-      - name: Check formatting for marionette_logging
+      - name: Check formatting for pinocchio_logging
         run: |
-          cd packages/marionette_logging
+          cd packages/pinocchio_logging
           dart format --set-exit-if-changed lib
 
       - name: Check formatting for tool
@@ -119,19 +119,19 @@ jobs:
           cd tool
           dart format --set-exit-if-changed .
 
-      - name: Run tests for marionette_mcp
+      - name: Run tests for pinocchio_mcp
         run: |
-          cd packages/marionette_mcp
+          cd packages/pinocchio_mcp
           dart test
 
-      - name: Run tests for marionette_cli
+      - name: Run tests for pinocchio_cli
         run: |
-          cd packages/marionette_cli
+          cd packages/pinocchio_cli
           dart test
 
-      - name: Run tests for marionette_flutter
+      - name: Run tests for pinocchio_flutter
         run: |
-          cd packages/marionette_flutter
+          cd packages/pinocchio_flutter
           flutter test --no-pub
 
   analyze-min-version:
@@ -152,69 +152,69 @@ jobs:
           flutter-version: '3.27.0'
           cache: true
 
-      - name: Install dependencies for marionette_mcp
+      - name: Install dependencies for pinocchio_mcp
         run: |
-          cd packages/marionette_mcp
+          cd packages/pinocchio_mcp
           dart pub get
 
-      - name: Install dependencies for marionette_cli
+      - name: Install dependencies for pinocchio_cli
         run: |
-          cd packages/marionette_cli
+          cd packages/pinocchio_cli
           dart pub get
 
-      - name: Install dependencies for marionette_flutter
+      - name: Install dependencies for pinocchio_flutter
         run: |
-          cd packages/marionette_flutter
+          cd packages/pinocchio_flutter
           flutter pub get
 
-      - name: Install dependencies for marionette_logger
+      - name: Install dependencies for pinocchio_logger
         run: |
-          cd packages/marionette_logger
+          cd packages/pinocchio_logger
           flutter pub get
 
-      - name: Install dependencies for marionette_logging
+      - name: Install dependencies for pinocchio_logging
         run: |
-          cd packages/marionette_logging
+          cd packages/pinocchio_logging
           flutter pub get
 
-      - name: Analyze marionette_mcp
+      - name: Analyze pinocchio_mcp
         run: |
-          cd packages/marionette_mcp
+          cd packages/pinocchio_mcp
           dart analyze --fatal-infos lib bin
 
-      - name: Analyze marionette_cli
+      - name: Analyze pinocchio_cli
         run: |
-          cd packages/marionette_cli
+          cd packages/pinocchio_cli
           dart analyze --fatal-infos lib bin
 
-      - name: Analyze marionette_flutter
+      - name: Analyze pinocchio_flutter
         run: |
-          cd packages/marionette_flutter
+          cd packages/pinocchio_flutter
           flutter analyze --fatal-infos lib
 
-      - name: Analyze marionette_logger
+      - name: Analyze pinocchio_logger
         run: |
-          cd packages/marionette_logger
+          cd packages/pinocchio_logger
           flutter analyze --fatal-infos lib
 
-      - name: Analyze marionette_logging
+      - name: Analyze pinocchio_logging
         run: |
-          cd packages/marionette_logging
+          cd packages/pinocchio_logging
           flutter analyze --fatal-infos lib
 
-      - name: Run tests for marionette_mcp
+      - name: Run tests for pinocchio_mcp
         run: |
-          cd packages/marionette_mcp
+          cd packages/pinocchio_mcp
           dart test
 
-      - name: Run tests for marionette_cli
+      - name: Run tests for pinocchio_cli
         run: |
-          cd packages/marionette_cli
+          cd packages/pinocchio_cli
           dart test
 
-      - name: Run tests for marionette_flutter
+      - name: Run tests for pinocchio_flutter
         run: |
-          cd packages/marionette_flutter
+          cd packages/pinocchio_flutter
           flutter test --no-pub
 
   publish:
@@ -249,28 +249,28 @@ jobs:
       - name: Validate version.g.dart
         run: |
           dart tool/generate_version.dart
-          if ! git diff --exit-code packages/marionette_mcp/lib/src/version.g.dart; then
+          if ! git diff --exit-code packages/pinocchio_mcp/lib/src/version.g.dart; then
             echo "ERROR: version.g.dart is out of sync. Please run 'dart tool/generate_version.dart' and commit the changes."
             exit 1
           fi
 
-      - name: Publish marionette_flutter to pub.dev
+      - name: Publish pinocchio_flutter to pub.dev
         run: flutter pub publish --force
-        working-directory: packages/marionette_flutter
+        working-directory: packages/pinocchio_flutter
 
-      - name: Publish marionette_logger to pub.dev
+      - name: Publish pinocchio_logger to pub.dev
         run: flutter pub publish --force
-        working-directory: packages/marionette_logger
+        working-directory: packages/pinocchio_logger
 
-      - name: Publish marionette_logging to pub.dev
+      - name: Publish pinocchio_logging to pub.dev
         run: flutter pub publish --force
-        working-directory: packages/marionette_logging
+        working-directory: packages/pinocchio_logging
 
-      - name: Publish marionette_mcp to pub.dev
+      - name: Publish pinocchio_mcp to pub.dev
         uses: leancodepl/mobile-tools/.github/actions/pub-release@pub-release-v1
         with:
-          path: packages/marionette_mcp
+          path: packages/pinocchio_mcp
 
-      - name: Publish marionette_cli to pub.dev
+      - name: Publish pinocchio_cli to pub.dev
         run: dart pub publish --force
-        working-directory: packages/marionette_cli
+        working-directory: packages/pinocchio_cli

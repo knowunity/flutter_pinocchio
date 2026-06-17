@@ -1,6 +1,6 @@
-# Marionette MCP Example
+# Pinocchio MCP Example
 
-A multi-page Flutter app demonstrating **`call_custom_extension`** with Marionette MCP.
+A multi-page Flutter app demonstrating **`call_custom_extension`** with Pinocchio MCP.
 
 ## App Structure
 
@@ -53,4 +53,4 @@ flutter pub get
 flutter run -d macos   # or: flutter run -d chrome
 ```
 
-Connect via Marionette MCP, then use `call_custom_extension` to navigate.
+Connect via Pinocchio MCP, then use `call_custom_extension` to navigate.

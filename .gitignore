@@ -14,4 +14,4 @@ build/
 # Logs
 *.log
 
-tool/marionette
+tool/pinocchio

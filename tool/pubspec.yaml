@@ -1,5 +1,5 @@
-name: marionette_mcp_tools
-description: Build and development tools for marionette_mcp
+name: pinocchio_mcp_tools
+description: Build and development tools for pinocchio_mcp
 publish_to: none
 resolution: workspace
 

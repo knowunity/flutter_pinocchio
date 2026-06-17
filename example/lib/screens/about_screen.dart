@@ -24,12 +24,12 @@ class AboutScreen extends StatelessWidget {
                 color: theme.colorScheme.primary,
               ),
               const SizedBox(height: 24),
-              Text('Marionette Example', style: theme.textTheme.headlineSmall),
+              Text('Pinocchio Example', style: theme.textTheme.headlineSmall),
               const SizedBox(height: 8),
               Text('Version 1.0.0', style: theme.textTheme.bodyLarge),
               const SizedBox(height: 16),
               Text(
-                'A demo app showcasing Marionette — '
+                'A demo app showcasing Pinocchio — '
                 'a Flutter UI automation framework.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,

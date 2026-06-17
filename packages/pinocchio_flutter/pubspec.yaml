@@ -1,0 +1,29 @@
+name: pinocchio_flutter
+description: Flutter extensions for AI agent interaction via MCP — lets Claude, Copilot, and Cursor tap, scroll, type, and screenshot your app.
+version: 0.5.0
+repository: https://github.com/leancodepl/pinocchio_mcp
+issue_tracker: https://github.com/leancodepl/pinocchio_mcp/issues
+topics:
+  - mcp
+  - ai
+  - claude
+  - agent
+  - copilot
+resolution: workspace
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ">=1.24.0"
+
+flutter:
+  uses-material-design: false

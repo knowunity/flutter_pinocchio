@@ -1,0 +1,26 @@
+name: pinocchio_logger
+description: Flutter extensions for AI agent interaction via MCP — lets Claude, Copilot, and Cursor tap, scroll, type, and screenshot your app. Log collector integration with logger package.
+version: 0.5.0
+repository: https://github.com/leancodepl/pinocchio_mcp
+issue_tracker: https://github.com/leancodepl/pinocchio_mcp/issues
+topics:
+  - mcp
+  - ai
+  - claude
+  - agent
+  - copilot
+resolution: workspace
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  logger: ^2.0.0
+  pinocchio_flutter: ^0.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

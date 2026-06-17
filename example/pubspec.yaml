@@ -1,5 +1,5 @@
-name: marionette_example
-description: "Marionette MCP example app demonstrating call_custom_extension."
+name: pinocchio_example
+description: "Pinocchio MCP example app demonstrating call_custom_extension."
 publish_to: 'none'
 resolution: workspace
 version: 1.0.0+1
@@ -12,10 +12,10 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   go_router: ^15.1.2
-  marionette_flutter:
-    path: ../packages/marionette_flutter
-  marionette_logging:
-    path: ../packages/marionette_logging
+  pinocchio_flutter:
+    path: ../packages/pinocchio_flutter
+  pinocchio_logging:
+    path: ../packages/pinocchio_logging
   logging: ^1.3.0
 
 dev_dependencies:
