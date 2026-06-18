@@ -369,6 +369,36 @@ class VmServiceConnector {
     return _callExtension('pinocchio.scrollTo', matcher);
   }
 
+  /// Dispatches a [SemanticsAction] (e.g. `tap`, `showOnScreen`) by semantics
+  /// node [id]. The id comes from a snapshot's `e<id>` handle.
+  ///
+  /// Expected failures (stale id, unsupported action) come back as a result
+  /// map with `{status: "Error", message}` rather than an RPC error — callers
+  /// inspect `status` (see `FastTargeting.semAction`). Provided by the binding
+  /// from Phase 3 onward.
+  ///
+  /// Throws [NotConnectedException] if not connected.
+  Future<Map<String, dynamic>> semanticsAction(
+    int id,
+    String action, {
+    String? text,
+  }) {
+    return _callExtension('pinocchio.semanticsAction', {
+      'id': '$id',
+      'action': action,
+      if (text != null) 'text': text,
+    });
+  }
+
+  /// Opens a deep link / route in the app via the binding's `openDeepLink`
+  /// hook. Powers the `navigate` tool. Provided by the binding from Phase 3
+  /// onward (wired through a `MarionetteConfiguration` hook).
+  ///
+  /// Throws [NotConnectedException] if not connected.
+  Future<Map<String, dynamic>> openDeepLink(String link) {
+    return _callExtension('pinocchio.openDeepLink', {'link': link});
+  }
+
   /// Gets the collected application logs.
   ///
   /// Throws [NotConnectedException] if not connected.
