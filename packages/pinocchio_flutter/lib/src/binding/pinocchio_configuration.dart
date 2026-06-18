@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:pinocchio_flutter/src/services/log_collector.dart';
 
@@ -21,6 +23,8 @@ class PinocchioConfiguration {
     this.extractText,
     this.maxScreenshotSize = const Size(2000, 2000),
     this.logCollector,
+    this.currentRoute,
+    this.openDeepLink,
   });
 
   /// Determines if an app-specific widget type is interactive.
@@ -107,6 +111,39 @@ class PinocchioConfiguration {
   /// // Call collector.addLog(message) from your logging listener
   /// ```
   final LogCollector? logCollector;
+
+  /// Resolves the app's current route/location, powering
+  /// `pinocchio.currentRoute` (shown as the `route:` line in snapshots).
+  ///
+  /// App-specific because route state lives in the app's router (e.g. GoRouter).
+  /// A typical implementation walks the element tree to the `Navigator` and
+  /// reads the router's current location. Return null (or leave this unset) if
+  /// the route cannot be resolved — the route line is then omitted.
+  ///
+  /// Example:
+  /// ```dart
+  /// PinocchioConfiguration(
+  ///   currentRoute: () => GoRouter.of(navigatorContext)
+  ///       .routerDelegate.currentConfiguration.uri.toString(),
+  /// )
+  /// ```
+  final String? Function()? currentRoute;
+
+  /// Opens a deep link / route in the app, powering `pinocchio.openDeepLink`
+  /// (and the server's `navigate` tool).
+  ///
+  /// App-specific because navigation goes through the app's router / deep-link
+  /// service. [reset] asks for a hard navigation reset (clearing the stack)
+  /// where supported. Leave unset if the app has no deep-link entry point.
+  ///
+  /// Example:
+  /// ```dart
+  /// PinocchioConfiguration(
+  ///   openDeepLink: (link, {reset = false}) =>
+  ///       container.read(appLinkServiceProvider.notifier).openDeepLink(link),
+  /// )
+  /// ```
+  final FutureOr<void> Function(String link, {bool reset})? openDeepLink;
 
   /// Checks if a widget type is interactive (built-in + custom).
   bool isInteractiveWidgetType(Type type) {
