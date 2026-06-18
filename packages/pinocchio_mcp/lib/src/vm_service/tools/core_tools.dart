@@ -214,12 +214,13 @@ void registerCoreTools(
         properties: {
           'text': JsonSchema.string(description: 'Substring to wait for (case-insensitive).'),
           'timeout_ms': JsonSchema.number(description: 'Max wait in ms (default 10000).'),
+          'timeout': JsonSchema.number(description: 'Max wait in SECONDS (alias for timeout_ms/1000).'),
         },
         required: ['text'],
       ),
       callback: (args, extra) async {
         final q = (args['text'] as String).toLowerCase();
-        final timeout = Duration(milliseconds: (args['timeout_ms'] as num?)?.toInt() ?? 10000);
+        final timeout = parseTimeout(args, defaultMs: 10000);
         final sw = Stopwatch()..start();
         try {
           while (sw.elapsed < timeout) {
@@ -257,13 +258,16 @@ void registerCoreTools(
                 'screens pass the nudged identifier, e.g. "loading".',
           ),
           'timeout_ms': JsonSchema.number(description: 'Max wait in ms (default 20000, capped at 20000).'),
+          'timeout': JsonSchema.number(
+            description: 'Max wait in SECONDS (alias for timeout_ms/1000); still capped at 20s — '
+                'if the work runs longer, just call wait_for_not again.',
+          ),
         },
         required: ['text'],
       ),
       callback: (args, extra) async {
         final q = (args['text'] as String).toLowerCase();
-        final requested = (args['timeout_ms'] as num?)?.toInt() ?? 20000;
-        final timeout = Duration(milliseconds: requested.clamp(0, 20000));
+        final timeout = parseTimeout(args, defaultMs: 20000, capMs: 20000);
         final sw = Stopwatch()..start();
         try {
           while (sw.elapsed < timeout) {
@@ -349,6 +353,19 @@ void registerCoreTools(
         }
       },
     );
+}
+
+/// Resolves a wait timeout from either `timeout_ms` (milliseconds) or `timeout`
+/// (seconds — the value agents naturally guess), accepting a num or a numeric
+/// string. `timeout_ms` wins when both are present. Falls back to [defaultMs];
+/// clamps to [capMs] when given.
+Duration parseTimeout(Map<String, dynamic> args, {required int defaultMs, int? capMs}) {
+  num? parse(Object? v) => v is num ? v : num.tryParse(v?.toString() ?? '');
+  final ms = parse(args['timeout_ms']);
+  final secs = parse(args['timeout']);
+  var resolved = ms?.toInt() ?? (secs != null ? (secs * 1000).round() : defaultMs);
+  if (capMs != null) resolved = resolved.clamp(0, capMs);
+  return Duration(milliseconds: resolved);
 }
 
 /// Whether the screen currently shows [q] (case-insensitive), checked against

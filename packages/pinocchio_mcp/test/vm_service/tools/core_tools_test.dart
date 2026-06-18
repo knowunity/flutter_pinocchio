@@ -62,4 +62,37 @@ void main() {
     ];
     expect(await screenContains(connector, 'absent'), isFalse);
   });
+
+  group('parseTimeout', () {
+    test('uses the default when neither arg is present', () {
+      expect(parseTimeout({}, defaultMs: 10000), const Duration(milliseconds: 10000));
+    });
+
+    test('reads timeout_ms (num)', () {
+      expect(parseTimeout({'timeout_ms': 5000}, defaultMs: 10000), const Duration(milliseconds: 5000));
+    });
+
+    test('reads timeout in SECONDS as the alias', () {
+      expect(parseTimeout({'timeout': 3}, defaultMs: 10000), const Duration(seconds: 3));
+    });
+
+    test('accepts a numeric STRING (what agents tend to pass)', () {
+      expect(parseTimeout({'timeout': '120'}, defaultMs: 10000), const Duration(seconds: 120));
+    });
+
+    test('timeout_ms wins over timeout when both are present', () {
+      expect(
+        parseTimeout({'timeout_ms': 2000, 'timeout': 99}, defaultMs: 10000),
+        const Duration(milliseconds: 2000),
+      );
+    });
+
+    test('clamps to capMs (wait_for_not behavior)', () {
+      // 120s requested, but wait_for_not caps at 20s and re-calls.
+      expect(
+        parseTimeout({'timeout': '120'}, defaultMs: 20000, capMs: 20000),
+        const Duration(milliseconds: 20000),
+      );
+    });
+  });
 }
