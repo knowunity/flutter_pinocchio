@@ -8,17 +8,35 @@ import 'package:pinocchio_mcp/src/vm_service/vm_service_context.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
 const _instructions = '''
-Pinocchio MCP enables AI agents to interact with Flutter apps running in debug mode. It provides tools to inspect UI elements, tap buttons, enter text, scroll, take screenshots, retrieve logs, and perform hot reloads.
+Pinocchio drives a Flutter app running in debug mode. Every action waits for
+the UI to settle, then returns the new screen as a compact element list:
+
+  [*] e<uid> role "name" #key [states] =value @x,y
+
+ADDRESS elements in this order:
+  1. uid  ("e14") — handle from the snapshot you just received. Most reliable.
+  2. key  — ValueKey; locale-stable, best for repeatable scripts.
+  3. label — the accessibility "name" shown in the list.
+  4. text — visible text (exact).
+  5. x,y coordinates — LAST RESORT for elements showing none of the above
+     (3rd-party/canvas widgets). A missed coordinate tap fails silently.
 
 Usage:
-1. Start the Flutter app in debug mode and note the VM service URI (e.g., ws://127.0.0.1:8181/ws).
-2. Use the "connect" tool with the VM service URI to establish a connection.
-3. Use "get_interactive_elements" to discover available UI elements.
-4. Interact with elements using "tap", "enter_text", or "scroll_to" tools.
-5. Use "take_screenshots" to see the current app state and "get_logs" to debug issues.
-6. Use "hot_reload" after making code changes to reload the app without losing state.
+1. Start the Flutter app in debug mode and note the VM service URI (e.g.,
+   ws://127.0.0.1:8181/ws).
+2. Use "connect" with that URI — it returns the initial screen snapshot.
+3. Drive the app with "tap", "type" (fill a field, optionally submit in the
+   same call), "scroll_to", "swipe", "back", "navigate" (open a route directly).
+4. Use "wait_for" / "wait_for_not" for slow/streaming content instead of
+   polling or sleeping.
 
-Important: Elements are matched by their key (ValueKey<String>) or text content. Keys are more reliable. If you cannot locate a widget, you may need to add a ValueKey to it in the Flutter source code. For example: `ElevatedButton(key: ValueKey('submit_button'), ...)`.
+Every action result includes the current `route:`, a `Δ:` line (what changed;
+`Δ: unchanged` means the action had no visible effect — wrong target, disabled
+control, or a native dialog covering the app), a `⚠` flag when new app errors
+appeared (pull details with "logs"), and the settled screen. A leading `*`
+marks an element new since the last action — so you normally do NOT call
+"screen" or "screenshot" just to see what happened. Use "screenshot" only for
+visual/pixel questions the element list cannot answer.
 ''';
 
 /// Runs the Pinocchio MCP server with the given configuration.

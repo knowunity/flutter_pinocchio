@@ -1,21 +1,36 @@
+import 'dart:io';
+
 import 'package:logging/logging.dart' as logging;
+import 'package:pinocchio_mcp/src/fast/session.dart';
 import 'package:pinocchio_mcp/src/version.g.dart' as v;
+import 'package:pinocchio_mcp/src/vm_service/tools/core_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/extension_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/gesture_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/inspection_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/system_tools.dart';
-import 'package:pinocchio_mcp/src/vm_service/tools/text_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
+
+/// Whether opt-in JSON output mode is enabled via the `PINOCCHIO_JSON` env
+/// flag (truthy: `1` or `true`). Text is the default.
+bool jsonModeFromEnv() {
+  final value = Platform.environment['PINOCCHIO_JSON'];
+  return value == '1' || value == 'true';
+}
 
 /// Context for managing VM service connection and registering MCP tools.
 final class VmServiceContext {
   VmServiceContext()
       : connector = VmServiceConnector(),
-        _logger = logging.Logger('VmServiceContext');
+        _logger = logging.Logger('VmServiceContext') {
+    _session = FastSession(connector, _logger, jsonMode: jsonModeFromEnv());
+  }
 
   final VmServiceConnector connector;
   final logging.Logger _logger;
+
+  /// Per-connection snapshot/error state shared by the action-returning tools.
+  late final FastSession _session;
 
   /// Registers all VM service related tools with the MCP server.
   ///
@@ -25,9 +40,9 @@ final class VmServiceContext {
   /// is delegated to themed registration functions.
   void registerTools(McpServer server) {
     _registerConnectionTools(server);
-    registerInspectionTools(server, connector, _logger);
-    registerGestureTools(server, connector, _logger);
-    registerTextTools(server, connector, _logger);
+    registerCoreTools(server, _session, _logger);
+    registerGestureTools(server, _session, _logger);
+    registerInspectionTools(server, _session, _logger);
     registerExtensionTools(server, connector, _logger);
     registerSystemTools(server, connector, _logger);
   }
@@ -88,10 +103,14 @@ final class VmServiceContext {
               );
             }
 
-            return CallToolResult(
-              content: [
-                TextContent(text: 'Successfully connected to app at $uri'),
-              ],
+            // Fresh connection: clear any prior snapshot and baseline the
+            // error counter so pre-existing logs are not flagged as new, then
+            // return the initial screen so the agent starts with a snapshot.
+            _session.reset();
+            await _session.baselineErrors();
+            return _session.buildResult(
+              'Connected to app at $uri.',
+              expectChange: false,
             );
           } catch (err) {
             _logger.severe('Failed to connect to app', err);
@@ -113,6 +132,7 @@ final class VmServiceContext {
 
           try {
             await connector.disconnect();
+            _session.reset();
             return CallToolResult(
               content: [
                 const TextContent(text: 'Successfully disconnected from app'),

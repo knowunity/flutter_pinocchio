@@ -23,3 +23,15 @@ Future<CallToolResult> runTool(
     );
   }
 }
+
+/// A plain error [CallToolResult] (`isError: true`) carrying [message] —
+/// used by tools that handle their own control flow and so cannot defer to
+/// [runTool]'s blanket catch.
+CallToolResult errorResult(String message) => CallToolResult(
+      isError: true,
+      content: [TextContent(text: message)],
+    );
+
+/// A plain text [CallToolResult] carrying [message].
+CallToolResult textResult(String message) =>
+    CallToolResult(content: [TextContent(text: message)]);
