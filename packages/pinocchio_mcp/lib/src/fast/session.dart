@@ -126,7 +126,8 @@ class FastSession {
       ..writeln('Here is the CURRENT screen — pick the right element from it:');
     if (snap.route != null) sb.writeln('route: ${snap.route}');
     _appendElements(sb, snap);
-    return CallToolResult(isError: true, content: [TextContent(text: sb.toString())]);
+    return CallToolResult(
+        isError: true, content: [TextContent(text: sb.toString())]);
   }
 
   /// Renders the line-grammar text result. The single text-rendering path,
@@ -159,7 +160,8 @@ class FastSession {
     }
 
     if (loading != null) {
-      final handle = loading.id != null ? 'e${loading.id}' : '"${loading.name}"';
+      final handle =
+          loading.id != null ? 'e${loading.id}' : '"${loading.name}"';
       sb.writeln(
         '⏳ a loading/generation screen is up ($handle) — it will not "settle" '
         'while it spins. Call wait_for_not(text: "$loadingIdentifier") to block '
@@ -202,7 +204,8 @@ class FastSession {
       if (loading != null)
         'loading': loading.id != null ? 'e${loading.id}' : loading.name,
       'elements': [
-        for (final e in snap.entries) e.toJson(isNew: added.contains(e.fingerprint)),
+        for (final e in snap.entries)
+          e.toJson(isNew: added.contains(e.fingerprint)),
       ],
     };
     return CallToolResult(content: [TextContent(text: jsonEncode(map))]);

@@ -37,7 +37,8 @@ extension FastTargeting on FastSession {
   Future<Entry> resolveLabel(String query) async {
     final snap = lastSnapshot ??= await captureSnapshot(connector);
     final q = query.toLowerCase();
-    var hits = snap.entries.where((e) => e.name.toLowerCase().contains(q)).toList();
+    var hits =
+        snap.entries.where((e) => e.name.toLowerCase().contains(q)).toList();
     final exact = hits.where((e) => e.name.toLowerCase() == q).toList();
     if (exact.length == 1) hits = exact;
     if (hits.length == 1) return hits.first;
@@ -48,7 +49,8 @@ extension FastTargeting on FastSession {
           .toSet()
           .take(25)
           .join('", "');
-      throw StateError('no element labeled "$query". Labels on this screen: "$names"');
+      throw StateError(
+          'no element labeled "$query". Labels on this screen: "$names"');
     }
     final listing = hits.map((e) => e.line()).join('\n  ');
     throw StateError(
@@ -65,7 +67,8 @@ extension FastTargeting on FastSession {
     final resp = await connector.semanticsAction(id, action, text: text);
     if (resp['status'] != 'Success') {
       throw StateError(
-        (resp['message'] as String?) ?? 'semanticsAction $action on e$id failed',
+        (resp['message'] as String?) ??
+            'semanticsAction $action on e$id failed',
       );
     }
   }
@@ -93,7 +96,8 @@ extension FastTargeting on FastSession {
         final fresh = await captureSnapshot(connector);
         lastSnapshot = fresh;
         final again = fresh.entries
-            .where((x) => x.role == e.role && x.name == e.name && x.name.isNotEmpty)
+            .where((x) =>
+                x.role == e.role && x.name == e.name && x.name.isNotEmpty)
             .toList();
         if (again.length == 1 && again.first.id != null) {
           await semAction(again.first.id!, 'tap');
@@ -123,7 +127,8 @@ extension FastTargeting on FastSession {
     for (final e in snap.entries) {
       final r = e.rect;
       if (x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]) {
-        final hint = e.key != null ? '#${e.key}' : (e.id != null ? 'e${e.id}' : null);
+        final hint =
+            e.key != null ? '#${e.key}' : (e.id != null ? 'e${e.id}' : null);
         if (hint != null && (best == null || e.area < best.area)) {
           best = (area: e.area, hint: hint);
         }
@@ -134,7 +139,8 @@ extension FastTargeting on FastSession {
 
   /// Matcher for gesture tools: uid/label → current center coordinates; else
   /// pass-through key/text/x,y. Returns null when no target is supplied.
-  Future<Map<String, dynamic>?> gestureMatcher(Map<String, dynamic> args) async {
+  Future<Map<String, dynamic>?> gestureMatcher(
+      Map<String, dynamic> args) async {
     final uid = parseUid(args['uid']);
     if (uid != null) {
       final e = await resolveUid(uid);

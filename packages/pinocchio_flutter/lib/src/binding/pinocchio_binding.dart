@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pinocchio_flutter/src/binding/extensions/gesture_extensions.dart';
 import 'package:pinocchio_flutter/src/binding/extensions/info_extensions.dart';
+import 'package:pinocchio_flutter/src/binding/extensions/layout_health_extension.dart';
 import 'package:pinocchio_flutter/src/binding/extensions/media_extensions.dart';
 import 'package:pinocchio_flutter/src/binding/extensions/navigation_extensions.dart';
 import 'package:pinocchio_flutter/src/binding/extensions/semantics_extensions.dart';
@@ -12,6 +13,7 @@ import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 import 'package:pinocchio_flutter/src/services/create_screencast_server.dart';
 import 'package:pinocchio_flutter/src/services/element_tree_finder.dart';
 import 'package:pinocchio_flutter/src/services/gesture_dispatcher.dart';
+import 'package:pinocchio_flutter/src/services/layout_error_sink.dart';
 import 'package:pinocchio_flutter/src/services/log_store.dart';
 import 'package:pinocchio_flutter/src/services/screencast_server.dart';
 import 'package:pinocchio_flutter/src/services/screencast_service.dart';
@@ -54,10 +56,19 @@ class PinocchioBinding extends WidgetsFlutterBinding {
   late final ScreencastServer _screencastServer;
   late final WidgetFinder _widgetFinder;
 
+  /// Captures framework-reported overflow for `pinocchio.layoutHealth`. Chains
+  /// `FlutterError.onError` early (in [initInstances]) so it sees errors from
+  /// the first frame on.
+  final LayoutErrorSink _layoutErrorSink = LayoutErrorSink();
+
   @override
   void initInstances() {
     super.initInstances();
     _instance = this;
+
+    // Chain the layout-error tee after super has set Flutter's default handler,
+    // so the default behaviour is preserved and errors are never swallowed.
+    _layoutErrorSink.install();
 
     _widgetFinder = WidgetFinder();
     _elementTreeFinder = ElementTreeFinder(configuration);
@@ -105,6 +116,7 @@ class PinocchioBinding extends WidgetsFlutterBinding {
       screencastServer: _screencastServer,
     );
     registerSemanticsExtensions();
+    registerLayoutHealthExtension(_layoutErrorSink);
     registerNavigationExtensions(configuration: configuration);
 
     // pressBackButton stays inline because it calls handlePopRoute(), which
@@ -128,6 +140,7 @@ class PinocchioBinding extends WidgetsFlutterBinding {
   @override
   Future<void> reassembleApplication() async {
     _logStore?.clear();
+    _layoutErrorSink.clear();
     await _screencastServer.stopScreencast();
     return super.reassembleApplication();
   }

@@ -2,8 +2,8 @@ import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 
 /// Callback type for Pinocchio extension handlers.
-typedef PinocchioExtensionCallback = Future<PinocchioExtensionResult>
-    Function(Map<String, String> params);
+typedef PinocchioExtensionCallback = Future<PinocchioExtensionResult> Function(
+    Map<String, String> params);
 
 /// Details about a registered custom extension.
 class ExtensionDetails {

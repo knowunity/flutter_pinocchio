@@ -29,28 +29,44 @@ void registerSemanticsExtensions() {
   registerInternalPinocchioExtension(
     name: 'pinocchio.semanticsTree',
     callback: (params) async {
-      final binding = WidgetsBinding.instance;
-      _semanticsHandle ??= binding.ensureSemantics();
-      binding.ensureVisualUpdate();
-      await binding.endOfFrame;
-      final root = binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
-      // The root semantics transform maps to physical pixels; pre-scale by
-      // 1/dpr so emitted rects are logical points (matching tap /
-      // interactiveElements).
-      final dpr = binding.platformDispatcher.views.first.devicePixelRatio;
-      final tree = root == null
-          ? const <Map<String, dynamic>>[]
-          : [
-              _describeSemanticsNode(
-                root,
-                Matrix4.identity()..scale(1.0 / dpr, 1.0 / dpr),
-              ),
-            ];
-      return PinocchioExtensionResult.success({'tree': tree});
+      await ensureSemanticsFrame();
+      final dpr = WidgetsBinding
+          .instance.platformDispatcher.views.first.devicePixelRatio;
+      return PinocchioExtensionResult.success({
+        'tree': describeCurrentSemanticsTree(dpr: dpr),
+      });
     },
   );
 
   _registerSemanticsAction();
+}
+
+/// Force-enables semantics (held for the session via [_semanticsHandle]) and
+/// awaits a frame so the tree is built before it is read. Shared by
+/// `pinocchio.semanticsTree` and `pinocchio.layoutHealth`.
+Future<void> ensureSemanticsFrame() async {
+  final binding = WidgetsBinding.instance;
+  _semanticsHandle ??= binding.ensureSemantics();
+  binding.ensureVisualUpdate();
+  await binding.endOfFrame;
+}
+
+/// Describes the current semantics tree as the list of node maps the server
+/// consumes (`id`, `role`, `label`, `rect`, `actions`, `children`, …) — the
+/// same shape `pinocchio.semanticsTree` emits. Returns empty when no semantics
+/// are generated. Callers must have run [ensureSemanticsFrame] first.
+///
+/// [dpr] pre-scales rects to logical points (the root semantics transform maps
+/// to physical pixels). Shared with `pinocchio.layoutHealth` for uid tagging
+/// and off-screen detection.
+List<Map<String, dynamic>> describeCurrentSemanticsTree({double dpr = 1.0}) {
+  final root =
+      WidgetsBinding.instance.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+  if (root == null) return const [];
+  return [
+    _describeSemanticsNode(
+        root, Matrix4.identity()..scale(1.0 / dpr, 1.0 / dpr)),
+  ];
 }
 
 /// `pinocchio.semanticsAction` is registered directly via
@@ -145,7 +161,8 @@ Map<String, dynamic> describeSemanticsNodeForTest(
   SemanticsNode node, {
   double dpr = 1.0,
 }) =>
-    _describeSemanticsNode(node, Matrix4.identity()..scale(1.0 / dpr, 1.0 / dpr));
+    _describeSemanticsNode(
+        node, Matrix4.identity()..scale(1.0 / dpr, 1.0 / dpr));
 
 SemanticsNode? _findSemanticsNode(SemanticsNode node, int id) {
   if (node.id == id) return node;
@@ -179,6 +196,11 @@ Map<String, dynamic> _describeSemanticsNode(
   return <String, dynamic>{
     'id': node.id,
     'role': _semanticsRole(data),
+    // `hidden` marks nodes the framework excludes from a11y traversal —
+    // notably items scrolled outside a scrollable's viewport. layoutHealth
+    // uses it to tell "scrolled away (expected)" from "positioned off-screen
+    // (a bug)". Kept off the `state` list so the snapshot grammar is unchanged.
+    if (data.hasFlag(SemanticsFlag.isHidden)) 'hidden': true,
     if (data.identifier.isNotEmpty) 'identifier': data.identifier,
     if (data.label.isNotEmpty) 'label': data.label,
     if (data.value.isNotEmpty) 'value': data.value,

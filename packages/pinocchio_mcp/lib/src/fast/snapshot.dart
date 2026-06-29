@@ -189,7 +189,8 @@ Future<Snapshot> captureSnapshot(VmServiceConnector c) async {
 
   final merged = collapseOverlapping(entries);
   mergeKeys(merged, flat, rootRect);
-  return Snapshot(entries: merged, route: route, rootRect: rootRect, hasUids: true);
+  return Snapshot(
+      entries: merged, route: route, rootRect: rootRect, hasUids: true);
 }
 
 /// Collapses parent/child semantic nodes at the same position (wrapper tappable +
@@ -212,7 +213,8 @@ List<Entry> collapseOverlapping(List<Entry> raw) {
       out.add(e);
       continue;
     }
-    if ((roleRank[e.role] ?? 0) > (roleRank[home.role] ?? 0)) home.role = e.role;
+    if ((roleRank[e.role] ?? 0) > (roleRank[home.role] ?? 0))
+      home.role = e.role;
     if (e.name.length > home.name.length) home.name = e.name;
     if (e.value.isNotEmpty && home.value.isEmpty) home.value = e.value;
     home.identifier ??= e.identifier;
@@ -239,7 +241,8 @@ void mergeKeys(
   List<Map<String, dynamic>> flat,
   List<num>? rootRect,
 ) {
-  final rootArea = rootRect != null ? rootRect[2] * rootRect[3] : double.maxFinite;
+  final rootArea =
+      rootRect != null ? rootRect[2] * rootRect[3] : double.maxFinite;
   for (final f in flat) {
     final key = f['key'];
     if (key == null) continue;
@@ -284,10 +287,16 @@ Snapshot flatFallbackSnapshot(List<Map<String, dynamic>> flat, String? route) {
           role: (f['type'] as String? ?? 'widget').toLowerCase(),
           name: sanitizeName(f['text'] as String? ?? ''),
           key: f['key']?.toString(),
-          rect: [b['x'] as num, b['y'] as num, b['width'] as num, b['height'] as num],
+          rect: [
+            b['x'] as num,
+            b['y'] as num,
+            b['width'] as num,
+            b['height'] as num
+          ],
         ),
       );
     }
   }
-  return Snapshot(entries: entries, route: route, rootRect: null, hasUids: false);
+  return Snapshot(
+      entries: entries, route: route, rootRect: null, hasUids: false);
 }

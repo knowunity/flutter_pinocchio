@@ -22,8 +22,7 @@ void registerGestureTools(
   server
     ..registerTool(
       'swipe',
-      description:
-          'Swipe/drag. Element mode: uid/key/text + direction '
+      description: 'Swipe/drag. Element mode: uid/key/text + direction '
           '(left/right/up/down) + optional distance. Coordinate mode: '
           'startX/startY/endX/endY. For PageView, carousel, Dismissible, '
           'Slider. Returns the settled screen.',
@@ -33,10 +32,14 @@ void registerGestureTools(
           'uid': _uidSchema,
           'key': JsonSchema.string(description: 'Element to swipe on.'),
           'text': JsonSchema.string(description: 'Element text.'),
-          'direction': JsonSchema.string(description: 'left, right, up, or down.'),
-          'distance': JsonSchema.number(description: 'Distance in px (default 200).'),
-          'startX': JsonSchema.number(description: 'Start x (coordinate mode).'),
-          'startY': JsonSchema.number(description: 'Start y (coordinate mode).'),
+          'direction':
+              JsonSchema.string(description: 'left, right, up, or down.'),
+          'distance':
+              JsonSchema.number(description: 'Distance in px (default 200).'),
+          'startX':
+              JsonSchema.number(description: 'Start x (coordinate mode).'),
+          'startY':
+              JsonSchema.number(description: 'Start y (coordinate mode).'),
           'endX': JsonSchema.number(description: 'End x (coordinate mode).'),
           'endY': JsonSchema.number(description: 'End y (coordinate mode).'),
         },
@@ -48,7 +51,8 @@ void registerGestureTools(
             if (!args.containsKey('startY') ||
                 !args.containsKey('endX') ||
                 !args.containsKey('endY')) {
-              return errorResult('Coordinate swipe needs startX, startY, endX, endY.');
+              return errorResult(
+                  'Coordinate swipe needs startX, startY, endX, endY.');
             }
             swipeArgs['startX'] = args['startX'].toString();
             swipeArgs['startY'] = args['startY'].toString();
@@ -56,7 +60,8 @@ void registerGestureTools(
             swipeArgs['endY'] = args['endY'].toString();
           } else {
             if (!args.containsKey('direction')) {
-              return errorResult('Element swipe needs a direction (left/right/up/down).');
+              return errorResult(
+                  'Element swipe needs a direction (left/right/up/down).');
             }
             final uid = parseUid(args['uid']);
             if (uid != null) {
@@ -82,7 +87,8 @@ void registerGestureTools(
     )
     ..registerTool(
       'long_press',
-      description: 'Long-press an element (uid/key/label/text/x,y), then return '
+      description:
+          'Long-press an element (uid/key/label/text/x,y), then return '
           'the settled screen.',
       annotations: const ToolAnnotations(title: 'Long Press'),
       inputSchema: ToolInputSchema(
@@ -110,7 +116,8 @@ void registerGestureTools(
     )
     ..registerTool(
       'double_tap',
-      description: 'Double-tap an element (uid/key/label/text/x,y), then return '
+      description:
+          'Double-tap an element (uid/key/label/text/x,y), then return '
           'the settled screen.',
       annotations: const ToolAnnotations(title: 'Double Tap'),
       inputSchema: ToolInputSchema(
@@ -148,8 +155,10 @@ void registerGestureTools(
           'text': JsonSchema.string(description: 'Text of the element.'),
           'x': JsonSchema.number(description: 'x — last resort.'),
           'y': JsonSchema.number(description: 'y — last resort.'),
-          'scale': JsonSchema.number(description: 'Zoom scale (>1 in, <1 out).'),
-          'start_distance': JsonSchema.number(description: 'Initial finger distance px (default 200).'),
+          'scale':
+              JsonSchema.number(description: 'Zoom scale (>1 in, <1 out).'),
+          'start_distance': JsonSchema.number(
+              description: 'Initial finger distance px (default 200).'),
         },
         required: ['scale'],
       ),
@@ -163,7 +172,8 @@ void registerGestureTools(
         try {
           final m = await session.gestureMatcher(args);
           if (m == null) return errorResult('pinch_zoom needs a target.');
-          await connector.pinchZoom(m, scale: scale, startDistance: startDistance);
+          await connector.pinchZoom(m,
+              scale: scale, startDistance: startDistance);
           return session.buildResult('Pinch zoomed ${describeTarget(args)}.');
         } on StaleUidException catch (e) {
           return session.staleResult(e.message);

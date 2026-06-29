@@ -7,8 +7,7 @@ import 'package:yaml/yaml.dart';
 void main() {
   final packagesDir = Directory('packages');
   final outputPath = 'packages/pinocchio_mcp/lib/src/version.g.dart';
-  final flutterOutputPath =
-      'packages/pinocchio_flutter/lib/src/version.g.dart';
+  final flutterOutputPath = 'packages/pinocchio_flutter/lib/src/version.g.dart';
 
   if (!packagesDir.existsSync()) {
     stderr.writeln('ERROR: packages directory not found');

@@ -7,6 +7,7 @@ import 'package:pinocchio_mcp/src/vm_service/tools/core_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/extension_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/gesture_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/inspection_tools.dart';
+import 'package:pinocchio_mcp/src/vm_service/tools/layout_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/system_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
@@ -43,6 +44,7 @@ final class VmServiceContext {
     registerCoreTools(server, _session, _logger);
     registerGestureTools(server, _session, _logger);
     registerInspectionTools(server, _session, _logger);
+    registerLayoutTools(server, connector, _logger);
     registerExtensionTools(server, connector, _logger);
     registerSystemTools(server, connector, _logger);
   }
@@ -94,8 +96,7 @@ final class VmServiceContext {
                 isError: true,
                 content: [
                   TextContent(
-                    text:
-                        'Failed to verify pinocchio_flutter binding version. '
+                    text: 'Failed to verify pinocchio_flutter binding version. '
                         'Please ensure pinocchio_flutter is up to date. '
                         'Error: $err',
                   ),

@@ -391,8 +391,8 @@ class VmServiceConnector {
   }
 
   /// Opens a deep link / route in the app via the binding's `openDeepLink`
-  /// hook. Powers the `navigate` tool. Provided by the binding from Phase 3
-  /// onward (wired through a `MarionetteConfiguration` hook).
+  /// hook. Powers the `navigate` tool. Provided by the binding (wired through
+  /// a `PinocchioConfiguration` hook).
   ///
   /// Throws [NotConnectedException] if not connected.
   Future<Map<String, dynamic>> openDeepLink(String link) {
@@ -404,6 +404,18 @@ class VmServiceConnector {
   /// Throws [NotConnectedException] if not connected.
   Future<Map<String, dynamic>> getLogs() {
     return _callExtension('pinocchio.getLogs', {});
+  }
+
+  /// Runs the binding's on-demand layout-health check, returning
+  /// `{issues, counts}` for the current screen. Powers the `check_layout`
+  /// tool. Provided by the binding from Phase 5 onward.
+  ///
+  /// Throws [NotConnectedException] if not connected, or
+  /// [VmServiceExtensionException] if the app build lacks the extension.
+  Future<Map<String, dynamic>> layoutHealth({bool includeOverlap = false}) {
+    return _callExtension('pinocchio.layoutHealth', {
+      if (includeOverlap) 'include_overlap': 'true',
+    });
   }
 
   /// Takes screenshots of all views in the app.
