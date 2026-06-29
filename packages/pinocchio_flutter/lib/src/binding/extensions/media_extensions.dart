@@ -13,9 +13,7 @@ void registerMediaExtensions({
     name: 'pinocchio.takeScreenshots',
     callback: (params) async {
       final screenshots = await screenshotService.takeScreenshots();
-      return PinocchioExtensionResult.success({
-        'screenshots': screenshots,
-      });
+      return PinocchioExtensionResult.success({'screenshots': screenshots});
     },
   );
 

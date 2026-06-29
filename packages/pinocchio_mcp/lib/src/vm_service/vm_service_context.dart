@@ -22,8 +22,8 @@ bool jsonModeFromEnv() {
 /// Context for managing VM service connection and registering MCP tools.
 final class VmServiceContext {
   VmServiceContext()
-      : connector = VmServiceConnector(),
-        _logger = logging.Logger('VmServiceContext') {
+    : connector = VmServiceConnector(),
+      _logger = logging.Logger('VmServiceContext') {
     _session = FastSession(connector, _logger, jsonMode: jsonModeFromEnv());
   }
 
@@ -82,7 +82,8 @@ final class VmServiceContext {
                   isError: true,
                   content: [
                     TextContent(
-                      text: 'Version mismatch: pinocchio_mcp is ${v.version}, '
+                      text:
+                          'Version mismatch: pinocchio_mcp is ${v.version}, '
                           'but pinocchio_flutter binding is $bindingVersion. '
                           'Please ensure both packages are the same version.',
                     ),
@@ -96,7 +97,8 @@ final class VmServiceContext {
                 isError: true,
                 content: [
                   TextContent(
-                    text: 'Failed to verify pinocchio_flutter binding version. '
+                    text:
+                        'Failed to verify pinocchio_flutter binding version. '
                         'Please ensure pinocchio_flutter is up to date. '
                         'Error: $err',
                   ),

@@ -35,8 +35,8 @@ class Entry {
     List<String>? states,
     List<String>? actions,
     this.value = '',
-  })  : states = states ?? [],
-        actions = actions ?? [];
+  }) : states = states ?? [],
+       actions = actions ?? [];
 
   int? id;
   String role;
@@ -77,16 +77,16 @@ class Entry {
   /// The same fields as [line], as a JSON object — used by the opt-in JSON
   /// output mode so machine consumers carry exactly the text grammar's data.
   Map<String, dynamic> toJson({bool isNew = false}) => {
-        if (id != null) 'uid': id,
-        'role': role,
-        if (name.isNotEmpty) 'name': name,
-        if (key != null) 'key': key,
-        if (states.isNotEmpty) 'states': states,
-        if (value.isNotEmpty) 'value': value,
-        'x': cx.round(),
-        'y': cy.round(),
-        if (isNew) 'new': true,
-      };
+    if (id != null) 'uid': id,
+    'role': role,
+    if (name.isNotEmpty) 'name': name,
+    if (key != null) 'key': key,
+    if (states.isNotEmpty) 'states': states,
+    if (value.isNotEmpty) 'value': value,
+    'x': cx.round(),
+    'y': cy.round(),
+    if (isNew) 'new': true,
+  };
 }
 
 /// A settled screen: the deduped element list plus the current route and
@@ -152,8 +152,8 @@ Future<Snapshot> captureSnapshot(VmServiceConnector c) async {
 
   if (tree.isEmpty) return flatFallbackSnapshot(flat, route);
 
-  final rootRect =
-      ((tree.first as Map<String, dynamic>)['rect'] as List?)?.cast<num>();
+  final rootRect = ((tree.first as Map<String, dynamic>)['rect'] as List?)
+      ?.cast<num>();
   final entries = <Entry>[];
 
   void walk(Map<String, dynamic> n) {
@@ -190,7 +190,11 @@ Future<Snapshot> captureSnapshot(VmServiceConnector c) async {
   final merged = collapseOverlapping(entries);
   mergeKeys(merged, flat, rootRect);
   return Snapshot(
-      entries: merged, route: route, rootRect: rootRect, hasUids: true);
+    entries: merged,
+    route: route,
+    rootRect: rootRect,
+    hasUids: true,
+  );
 }
 
 /// Collapses parent/child semantic nodes at the same position (wrapper tappable +
@@ -241,8 +245,9 @@ void mergeKeys(
   List<Map<String, dynamic>> flat,
   List<num>? rootRect,
 ) {
-  final rootArea =
-      rootRect != null ? rootRect[2] * rootRect[3] : double.maxFinite;
+  final rootArea = rootRect != null
+      ? rootRect[2] * rootRect[3]
+      : double.maxFinite;
   for (final f in flat) {
     final key = f['key'];
     if (key == null) continue;
@@ -291,12 +296,16 @@ Snapshot flatFallbackSnapshot(List<Map<String, dynamic>> flat, String? route) {
             b['x'] as num,
             b['y'] as num,
             b['width'] as num,
-            b['height'] as num
+            b['height'] as num,
           ],
         ),
       );
     }
   }
   return Snapshot(
-      entries: entries, route: route, rootRect: null, hasUids: false);
+    entries: entries,
+    route: route,
+    rootRect: null,
+    hasUids: false,
+  );
 }

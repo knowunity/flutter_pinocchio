@@ -43,15 +43,15 @@ class LayoutIssue {
   final String? method;
 
   Map<String, dynamic> toJson() => {
-        'type': type,
-        if (uid != null) 'uid': uid,
-        if (role != null) 'role': role,
-        if (label != null && label!.isNotEmpty) 'label': label,
-        if (rect != null) 'rect': rect,
-        'detail': detail,
-        'severity': severity,
-        if (method != null) 'method': method,
-      };
+    'type': type,
+    if (uid != null) 'uid': uid,
+    if (role != null) 'role': role,
+    if (label != null && label!.isNotEmpty) 'label': label,
+    if (rect != null) 'rect': rect,
+    'detail': detail,
+    'severity': severity,
+    if (method != null) 'method': method,
+  };
 }
 
 /// Registers `pinocchio.layoutHealth` — an on-demand render-tree walk that
@@ -74,8 +74,9 @@ void registerLayoutHealthExtension(LayoutErrorSink errorSink) {
       final view = binding.platformDispatcher.views.first;
       final dpr = view.devicePixelRatio;
       final viewSize = view.physicalSize / dpr;
-      final root =
-          binding.renderViews.isEmpty ? null : binding.renderViews.first;
+      final root = binding.renderViews.isEmpty
+          ? null
+          : binding.renderViews.first;
 
       final result = collectLayoutIssues(
         root: root,
@@ -201,8 +202,9 @@ Map<String, int> countByType(List<LayoutIssue> issues) {
     _detectRenderIssue(node, nodes, issues);
     if (clip != null) _detectClipped(node, clip, scrollAxis, nodes, issues);
     final own = _clipRectOf(node);
-    final childClip =
-        own == null ? clip : (clip == null ? own : clip.intersect(own));
+    final childClip = own == null
+        ? clip
+        : (clip == null ? own : clip.intersect(own));
     node.visitChildren(
       (child) => visit(child, childClip, _scrollAxisOf(node) ?? scrollAxis),
     );
@@ -274,7 +276,12 @@ void _detectRenderIssue(
   // zero-size — a loaded image collapsed to ~0.
   if (node is RenderImage && node.image != null && _isZeroSize(node)) {
     _addZeroSize(
-        node, _globalRect(node), nodes, issues, 'image not visible (0 size)');
+      node,
+      _globalRect(node),
+      nodes,
+      issues,
+      'image not visible (0 size)',
+    );
     return;
   }
 
@@ -408,8 +415,9 @@ void _detectClipped(
   final visibleH = scrollAxis == Axis.vertical
       ? rect.height
       : min(rect.bottom, clip.bottom) - max(rect.top, clip.top);
-  final visibleArea =
-      (visibleW <= 0 || visibleH <= 0) ? 0.0 : visibleW * visibleH;
+  final visibleArea = (visibleW <= 0 || visibleH <= 0)
+      ? 0.0
+      : visibleW * visibleH;
   final area = rect.width * rect.height;
   final fraction = area <= 0 ? 1.0 : visibleArea / area;
   if (fraction > 0.95) return; // negligible
@@ -492,7 +500,8 @@ void _detectOverlap(List<dynamic> tree, List<LayoutIssue> issues) {
           role: a['role'] as String?,
           label: a['label'] as String?,
           rect: _rectInts(ra),
-          detail: 'overlaps ${idB != null ? 'e$idB' : 'element'}$otherLabel '
+          detail:
+              'overlaps ${idB != null ? 'e$idB' : 'element'}$otherLabel '
               '(${(frac * 100).round()}% of the smaller tap target)',
         ),
       );
@@ -603,8 +612,12 @@ Rect? _rectOf(Map<String, dynamic> node) {
   );
 }
 
-List<int> _rectInts(Rect r) =>
-    [r.left.round(), r.top.round(), r.width.round(), r.height.round()];
+List<int> _rectInts(Rect r) => [
+  r.left.round(),
+  r.top.round(),
+  r.width.round(),
+  r.height.round(),
+];
 
 String _trimNum(double v) =>
     v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);

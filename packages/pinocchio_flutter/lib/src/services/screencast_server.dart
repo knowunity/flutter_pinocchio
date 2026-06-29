@@ -3,9 +3,7 @@ import 'dart:ui';
 import 'package:pinocchio_flutter/src/services/screencast_service.dart';
 
 /// Factory for creating ScreencastService instances.
-typedef ScreencastServiceFactory = ScreencastService Function({
-  Size? maxSize,
-});
+typedef ScreencastServiceFactory = ScreencastService Function({Size? maxSize});
 
 /// Provider for the current viewport size.
 typedef ViewportSizeProvider = Size Function();

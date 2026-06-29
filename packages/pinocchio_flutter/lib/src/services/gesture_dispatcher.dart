@@ -65,12 +65,18 @@ class GestureDispatcher {
       [
         PointerAddedEvent(position: globalPosition, device: _kDeviceId),
         PointerDownEvent(
-            pointer: pointerId, position: globalPosition, device: _kDeviceId),
+          pointer: pointerId,
+          position: globalPosition,
+          device: _kDeviceId,
+        ),
       ],
       // Pointer up after a short delay, then remove the device
       [
         PointerUpEvent(
-            pointer: pointerId, position: globalPosition, device: _kDeviceId),
+          pointer: pointerId,
+          position: globalPosition,
+          device: _kDeviceId,
+        ),
         PointerRemovedEvent(position: globalPosition, device: _kDeviceId),
       ],
     ];
@@ -200,7 +206,10 @@ class GestureDispatcher {
       [
         PointerAddedEvent(position: globalPosition, device: _kDeviceId),
         PointerDownEvent(
-            pointer: pointerId, position: globalPosition, device: _kDeviceId),
+          pointer: pointerId,
+          position: globalPosition,
+          device: _kDeviceId,
+        ),
       ],
     ];
 
@@ -214,7 +223,10 @@ class GestureDispatcher {
     await _handlePointerEventRecord([
       [
         PointerUpEvent(
-            pointer: pointerId, position: globalPosition, device: _kDeviceId),
+          pointer: pointerId,
+          position: globalPosition,
+          device: _kDeviceId,
+        ),
         PointerRemovedEvent(position: globalPosition, device: _kDeviceId),
       ],
     ]);
@@ -255,8 +267,10 @@ class GestureDispatcher {
       'right' => start + Offset(distance, 0),
       'up' => start + Offset(0, -distance),
       'down' => start + Offset(0, distance),
-      _ => throw ArgumentError('Invalid direction: $direction. '
-          'Must be one of: left, right, up, down'),
+      _ => throw ArgumentError(
+        'Invalid direction: $direction. '
+        'Must be one of: left, right, up, down',
+      ),
     };
 
     await drag(start, end);
@@ -382,11 +396,7 @@ class GestureDispatcher {
 
     records.addAll([
       [
-        PointerUpEvent(
-          pointer: pointer1Id,
-          position: end1,
-          device: _kDeviceId,
-        ),
+        PointerUpEvent(pointer: pointer1Id, position: end1, device: _kDeviceId),
         PointerUpEvent(
           pointer: pointer2Id,
           position: end2,
@@ -408,15 +418,18 @@ class GestureDispatcher {
 
     final delta = to - from;
     final distance = delta.distance;
-    final stepCount =
-        (distance / kMaxDelta).ceil().clamp(1, double.infinity).toInt();
+    final stepCount = (distance / kMaxDelta)
+        .ceil()
+        .clamp(1, double.infinity)
+        .toInt();
 
     final moveRecords = <List<PointerEvent>>[];
     for (var i = 1; i <= stepCount; i++) {
       final t = i / stepCount;
       final position = Offset.lerp(from, to, t)!;
-      final previousPosition =
-          i == 1 ? from : Offset.lerp(from, to, (i - 1) / stepCount)!;
+      final previousPosition = i == 1
+          ? from
+          : Offset.lerp(from, to, (i - 1) / stepCount)!;
       final stepDelta = position - previousPosition;
 
       moveRecords.add([
@@ -433,7 +446,10 @@ class GestureDispatcher {
       [
         PointerAddedEvent(position: from, device: _kDeviceId),
         PointerDownEvent(
-            pointer: pointerId, position: from, device: _kDeviceId),
+          pointer: pointerId,
+          position: from,
+          device: _kDeviceId,
+        ),
       ],
       ...moveRecords,
       [

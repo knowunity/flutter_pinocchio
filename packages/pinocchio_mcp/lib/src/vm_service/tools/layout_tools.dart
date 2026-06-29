@@ -16,14 +16,17 @@ void registerLayoutTools(
 ) {
   server.registerTool(
     'check_layout',
-    description: 'Deterministic layout-defect report for the current screen — '
+    description:
+        'Deterministic layout-defect report for the current screen — '
         'crashed, overflow, off-screen, zero-size/invisible, and truncated '
         'text, each tied to a uid where possible. THE structural-correctness '
         'gate: call it to verify a screen renders correctly instead of '
         'eyeballing a screenshot (the screenshot is a last-resort aesthetic '
         'check). Returns "LAYOUT — OK" when clean.',
-    annotations:
-        const ToolAnnotations(title: 'Check Layout', readOnlyHint: true),
+    annotations: const ToolAnnotations(
+      title: 'Check Layout',
+      readOnlyHint: true,
+    ),
     inputSchema: ToolInputSchema(
       properties: {
         'include_overlap': JsonSchema.boolean(
@@ -39,8 +42,9 @@ void registerLayoutTools(
       final includeOverlap = args['include_overlap'] == true;
       logger.info('Checking layout health (include_overlap: $includeOverlap)');
       try {
-        final response =
-            await connector.layoutHealth(includeOverlap: includeOverlap);
+        final response = await connector.layoutHealth(
+          includeOverlap: includeOverlap,
+        );
         return textResult(formatLayoutReport(response));
       } on VmServiceExtensionException catch (err) {
         // The extension is missing when the app build predates Phase 5's

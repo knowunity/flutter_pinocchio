@@ -8,9 +8,10 @@ import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
 JsonSchema get _uidSchema => JsonSchema.string(
-      description: 'Element uid from the snapshot (e.g. "e14"). Preferred — '
-          'most reliable.',
-    );
+  description:
+      'Element uid from the snapshot (e.g. "e14"). Preferred — '
+      'most reliable.',
+);
 
 /// Registers the v2 core-loop and navigation tools: `screen`, `tap`, `type`,
 /// `wait_for`, `wait_for_not`, `navigate`, `back`, `scroll_to`.
@@ -53,11 +54,14 @@ void registerCoreTools(
         properties: {
           'uid': _uidSchema,
           'key': JsonSchema.string(
-              description: 'ValueKey<String> of the element.'),
+            description: 'ValueKey<String> of the element.',
+          ),
           'label': JsonSchema.string(
-              description: 'Accessibility name from the snapshot.'),
-          'text':
-              JsonSchema.string(description: 'Visible text of the element.'),
+            description: 'Accessibility name from the snapshot.',
+          ),
+          'text': JsonSchema.string(
+            description: 'Visible text of the element.',
+          ),
           'x': JsonSchema.number(description: 'x coordinate — last resort.'),
           'y': JsonSchema.number(description: 'y coordinate — last resort.'),
           'coordinates': JsonSchema.object(
@@ -107,7 +111,8 @@ void registerCoreTools(
           final coords = coordsOf(args);
           if (coords == null) {
             return errorResult(
-                'tap needs a target: uid, key, label, text, or x/y.');
+              'tap needs a target: uid, key, label, text, or x/y.',
+            );
           }
           final hint = session.addressHintAt(coords.x, coords.y);
           await connector.tap(buildMatcher({'x': coords.x, 'y': coords.y}));
@@ -138,18 +143,23 @@ void registerCoreTools(
           'uid': _uidSchema,
           'key': JsonSchema.string(description: 'ValueKey of the field.'),
           'label': JsonSchema.string(
-              description: 'Accessibility name of the field (e.g. its hint).'),
+            description: 'Accessibility name of the field (e.g. its hint).',
+          ),
           'x': JsonSchema.number(description: 'x of the field — last resort.'),
           'y': JsonSchema.number(description: 'y of the field — last resort.'),
           'focused': JsonSchema.boolean(
-              description: 'Type into the currently focused field.'),
+            description: 'Type into the currently focused field.',
+          ),
           'submit_uid': _uidSchema,
-          'submit_key':
-              JsonSchema.string(description: 'ValueKey of the submit button.'),
+          'submit_key': JsonSchema.string(
+            description: 'ValueKey of the submit button.',
+          ),
           'submit_label': JsonSchema.string(
-              description: 'Accessibility name of the submit button.'),
+            description: 'Accessibility name of the submit button.',
+          ),
           'submit_text': JsonSchema.string(
-              description: 'Visible text of the submit button.'),
+            description: 'Visible text of the submit button.',
+          ),
         },
         required: ['text'],
       ),
@@ -161,30 +171,42 @@ void registerCoreTools(
           final uid = parseUid(args['uid']);
           if (args['key'] != null) {
             await connector.enterText(
-                buildMatcher({'key': args['key']}), input);
+              buildMatcher({'key': args['key']}),
+              input,
+            );
           } else if (uid != null) {
             await session.focusEntry(await session.resolveUid(uid));
             await connector.enterText(
-                buildMatcher({'focused_element': true}), input);
+              buildMatcher({'focused_element': true}),
+              input,
+            );
           } else if (args['label'] case final String label) {
             await session.focusEntry(await session.resolveLabel(label));
             await connector.enterText(
-                buildMatcher({'focused_element': true}), input);
+              buildMatcher({'focused_element': true}),
+              input,
+            );
           } else if (coordsOf(args) case final c?) {
             await connector.tap(buildMatcher({'x': c.x, 'y': c.y}));
             await Future<void>.delayed(const Duration(milliseconds: 350));
             await connector.enterText(
-                buildMatcher({'focused_element': true}), input);
+              buildMatcher({'focused_element': true}),
+              input,
+            );
           } else if (args['focused'] == true) {
             await connector.enterText(
-                buildMatcher({'focused_element': true}), input);
+              buildMatcher({'focused_element': true}),
+              input,
+            );
           } else {
             return errorResult(
-                'type needs a field target: uid, key, label, x/y, or focused:true.');
+              'type needs a field target: uid, key, label, x/y, or focused:true.',
+            );
           }
         } on StaleUidException catch (e) {
-          return session
-              .staleResult('TYPING failed (nothing submitted): ${e.message}');
+          return session.staleResult(
+            'TYPING failed (nothing submitted): ${e.message}',
+          );
         } catch (e) {
           return errorResult(
             'type: TYPING failed (nothing submitted): $e\n'
@@ -192,7 +214,8 @@ void registerCoreTools(
           );
         }
 
-        final hasSubmit = args['submit_uid'] != null ||
+        final hasSubmit =
+            args['submit_uid'] != null ||
             args['submit_key'] != null ||
             args['submit_label'] != null ||
             args['submit_text'] != null;
@@ -231,11 +254,14 @@ void registerCoreTools(
       inputSchema: ToolInputSchema(
         properties: {
           'text': JsonSchema.string(
-              description: 'Substring to wait for (case-insensitive).'),
-          'timeout_ms':
-              JsonSchema.number(description: 'Max wait in ms (default 10000).'),
+            description: 'Substring to wait for (case-insensitive).',
+          ),
+          'timeout_ms': JsonSchema.number(
+            description: 'Max wait in ms (default 10000).',
+          ),
           'timeout': JsonSchema.number(
-              description: 'Max wait in SECONDS (alias for timeout_ms/1000).'),
+            description: 'Max wait in SECONDS (alias for timeout_ms/1000).',
+          ),
         },
         required: ['text'],
       ),
@@ -247,7 +273,8 @@ void registerCoreTools(
           while (sw.elapsed < timeout) {
             if (await screenContains(connector, q)) {
               return session.buildResult(
-                  'Found "${args['text']}" after ${sw.elapsedMilliseconds}ms.');
+                'Found "${args['text']}" after ${sw.elapsedMilliseconds}ms.',
+              );
             }
             await Future<void>.delayed(const Duration(milliseconds: 300));
           }
@@ -271,17 +298,21 @@ void registerCoreTools(
           'returns the settled screen. If the work takes longer than the cap '
           'it returns "still present" — just call it again. Use this instead '
           'of sleeping, timers, or scheduling a wakeup.',
-      annotations:
-          const ToolAnnotations(title: 'Wait For Not', readOnlyHint: true),
+      annotations: const ToolAnnotations(
+        title: 'Wait For Not',
+        readOnlyHint: true,
+      ),
       inputSchema: ToolInputSchema(
         properties: {
           'text': JsonSchema.string(
-            description: 'Substring of the element\'s identifier/label/text to '
+            description:
+                'Substring of the element\'s identifier/label/text to '
                 'wait for the ABSENCE of (case-insensitive). For loading '
                 'screens pass the nudged identifier, e.g. "loading".',
           ),
           'timeout_ms': JsonSchema.number(
-              description: 'Max wait in ms (default 20000, capped at 20000).'),
+            description: 'Max wait in ms (default 20000, capped at 20000).',
+          ),
           'timeout': JsonSchema.number(
             description:
                 'Max wait in SECONDS (alias for timeout_ms/1000); still capped at 20s — '
@@ -298,7 +329,8 @@ void registerCoreTools(
           while (sw.elapsed < timeout) {
             if (!await screenContains(connector, q)) {
               return session.buildResult(
-                  'Gone: "${args['text']}" disappeared after ${sw.elapsedMilliseconds}ms.');
+                'Gone: "${args['text']}" disappeared after ${sw.elapsedMilliseconds}ms.',
+              );
             }
             await Future<void>.delayed(const Duration(milliseconds: 300));
           }
@@ -322,7 +354,7 @@ void registerCoreTools(
       annotations: const ToolAnnotations(title: 'Navigate'),
       inputSchema: ToolInputSchema(
         properties: {
-          'route': JsonSchema.string(description: 'Route path or deep link.')
+          'route': JsonSchema.string(description: 'Route path or deep link.'),
         },
         required: ['route'],
       ),
@@ -388,8 +420,11 @@ void registerCoreTools(
 /// (seconds — the value agents naturally guess), accepting a num or a numeric
 /// string. `timeout_ms` wins when both are present. Falls back to [defaultMs];
 /// clamps to [capMs] when given.
-Duration parseTimeout(Map<String, dynamic> args,
-    {required int defaultMs, int? capMs}) {
+Duration parseTimeout(
+  Map<String, dynamic> args, {
+  required int defaultMs,
+  int? capMs,
+}) {
   num? parse(Object? v) => v is num ? v : num.tryParse(v?.toString() ?? '');
   final ms = parse(args['timeout_ms']);
   final secs = parse(args['timeout']);
@@ -405,8 +440,8 @@ Duration parseTimeout(Map<String, dynamic> args,
 /// lower-cased. Powers `wait_for` / `wait_for_not`.
 Future<bool> screenContains(VmServiceConnector connector, String q) async {
   final resp = await connector.getInteractiveElements();
-  final els =
-      ((resp['elements'] as List?) ?? const []).cast<Map<String, dynamic>>();
+  final els = ((resp['elements'] as List?) ?? const [])
+      .cast<Map<String, dynamic>>();
   final inFlat = els.any(
     (e) =>
         (e['text'] as String? ?? '').toLowerCase().contains(q) ||

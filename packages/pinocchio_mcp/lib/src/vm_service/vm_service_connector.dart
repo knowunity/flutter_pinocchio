@@ -498,7 +498,8 @@ class VmServiceConnector {
 
       try {
         final isolate = await _service!.getIsolate(isolateRef.id!);
-        final hasExtension = isolate.extensionRPCs?.any(
+        final hasExtension =
+            isolate.extensionRPCs?.any(
               (ext) => ext == 'ext.flutter.pinocchio.getLogs',
             ) ??
             false;

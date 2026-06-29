@@ -21,15 +21,17 @@ void registerInspectionTools(
       description:
           'Capture screenshots (PNG). LAST RESORT — use only for visual/pixel '
           'questions the element snapshot cannot answer; it is a large payload.',
-      annotations:
-          const ToolAnnotations(title: 'Screenshot', readOnlyHint: true),
+      annotations: const ToolAnnotations(
+        title: 'Screenshot',
+        readOnlyHint: true,
+      ),
       inputSchema: const ToolInputSchema(properties: {}),
       callback: (args, extra) async {
         logger.info('Taking screenshot');
         return runTool(logger, 'screenshot', () async {
           final response = await connector.takeScreenshots();
-          final screenshots =
-              (response['screenshots'] as List<dynamic>).cast<String>();
+          final screenshots = (response['screenshots'] as List<dynamic>)
+              .cast<String>();
           if (screenshots.isEmpty) {
             return textResult('No screenshots captured');
           }

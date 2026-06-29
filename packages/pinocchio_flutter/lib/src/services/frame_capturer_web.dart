@@ -53,9 +53,7 @@ Future<CapturedFrame?> webFrameCapturer(
   try {
     image = await containerLayer.toImage(bounds, pixelRatio: pixelRatio);
 
-    final byteData = await image.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    );
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (byteData == null) {
       debugPrint(
         'webFrameCapturer: toByteData returned null — '
@@ -93,13 +91,7 @@ Future<CapturedFrame?> webFrameCapturer(
 /// Copies min(srcW, dstW) pixels per row for min(srcH, dstH) rows.
 /// Any extra columns or rows in the destination are left as zeroes
 /// (transparent black).
-Uint8List _fitToSize(
-  Uint8List src,
-  int srcW,
-  int srcH,
-  int dstW,
-  int dstH,
-) {
+Uint8List _fitToSize(Uint8List src, int srcW, int srcH, int dstW, int dstH) {
   final dst = Uint8List(dstW * dstH * 4);
   final copyW = math.min(srcW, dstW);
   final copyH = math.min(srcH, dstH);

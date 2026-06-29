@@ -15,8 +15,8 @@ class ScreencastTcpServer implements ScreencastServer {
   ScreencastTcpServer({
     required ScreencastServiceFactory screencastServiceFactory,
     required ViewportSizeProvider viewportSizeProvider,
-  })  : _screencastServiceFactory = screencastServiceFactory,
-        _viewportSizeProvider = viewportSizeProvider;
+  }) : _screencastServiceFactory = screencastServiceFactory,
+       _viewportSizeProvider = viewportSizeProvider;
 
   final ScreencastServiceFactory _screencastServiceFactory;
   final ViewportSizeProvider _viewportSizeProvider;
@@ -72,8 +72,11 @@ class ScreencastTcpServer implements ScreencastServer {
     final size = _viewportSizeProvider();
     final nativeW = size.width.round();
     final nativeH = size.height.round();
-    final (frameW, frameH) =
-        ScreencastService.computeFrameSize(nativeW, nativeH, maxSize);
+    final (frameW, frameH) = ScreencastService.computeFrameSize(
+      nativeW,
+      nativeH,
+      maxSize,
+    );
     return {
       'message': 'Screencast started',
       'transport': 'tcp',

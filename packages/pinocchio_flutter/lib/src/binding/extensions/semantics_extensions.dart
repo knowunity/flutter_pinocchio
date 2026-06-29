@@ -31,7 +31,11 @@ void registerSemanticsExtensions() {
     callback: (params) async {
       await ensureSemanticsFrame();
       final dpr = WidgetsBinding
-          .instance.platformDispatcher.views.first.devicePixelRatio;
+          .instance
+          .platformDispatcher
+          .views
+          .first
+          .devicePixelRatio;
       return PinocchioExtensionResult.success({
         'tree': describeCurrentSemanticsTree(dpr: dpr),
       });
@@ -65,7 +69,9 @@ List<Map<String, dynamic>> describeCurrentSemanticsTree({double dpr = 1.0}) {
   if (root == null) return const [];
   return [
     _describeSemanticsNode(
-        root, Matrix4.identity()..scale(1.0 / dpr, 1.0 / dpr)),
+      root,
+      Matrix4.identity()..scale(1.0 / dpr, 1.0 / dpr),
+    ),
   ];
 }
 
@@ -160,9 +166,10 @@ void _registerSemanticsAction() {
 Map<String, dynamic> describeSemanticsNodeForTest(
   SemanticsNode node, {
   double dpr = 1.0,
-}) =>
-    _describeSemanticsNode(
-        node, Matrix4.identity()..scale(1.0 / dpr, 1.0 / dpr));
+}) => _describeSemanticsNode(
+  node,
+  Matrix4.identity()..scale(1.0 / dpr, 1.0 / dpr),
+);
 
 SemanticsNode? _findSemanticsNode(SemanticsNode node, int id) {
   if (node.id == id) return node;

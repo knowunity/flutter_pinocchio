@@ -16,7 +16,8 @@ void registerExtensionTools(
   // on the target extension.
   server.registerTool(
     'extension',
-    description: 'Call an app-specific VM service extension (name WITHOUT the '
+    description:
+        'Call an app-specific VM service extension (name WITHOUT the '
         '"ext.flutter." prefix), e.g. "deckNavigation.goToSlide". Advanced '
         'escape hatch for app extensions outside pinocchio\'s built-in tools. '
         'Arguments are passed as-is to the extension.',

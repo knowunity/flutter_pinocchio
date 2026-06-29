@@ -21,63 +21,60 @@ void registerInternalPinocchioExtension({
 }) {
   final methodName = 'ext.flutter.$name';
 
-  developer.registerExtension(
-    methodName,
-    (method, parameters) async {
-      // Wait for the outer event loop, same as Flutter's
-      // registerServiceExtension, to avoid handling extensions in the middle
-      // of a frame.
-      await Future<void>.delayed(Duration.zero);
+  developer.registerExtension(methodName, (method, parameters) async {
+    // Wait for the outer event loop, same as Flutter's
+    // registerServiceExtension, to avoid handling extensions in the middle
+    // of a frame.
+    await Future<void>.delayed(Duration.zero);
 
-      late final PinocchioExtensionResult result;
-      try {
-        result = await callback(parameters);
-      } on ArgumentError catch (e) {
+    late final PinocchioExtensionResult result;
+    try {
+      result = await callback(parameters);
+    } on ArgumentError catch (e) {
+      return developer.ServiceExtensionResponse.error(
+        developer.ServiceExtensionResponse.invalidParams,
+        e.message?.toString() ?? e.toString(),
+      );
+    } catch (exception, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: exception,
+          stack: stack,
+          context: ErrorDescription(
+            'during a service extension callback for "$method"',
+          ),
+        ),
+      );
+
+      return developer.ServiceExtensionResponse.error(
+        developer.ServiceExtensionResponse.extensionError,
+        json.encode(<String, String>{
+          'exception': exception.toString(),
+          'stack': stack.toString(),
+          'method': method,
+        }),
+      );
+    }
+
+    switch (result) {
+      case PinocchioExtensionSuccess(:final data):
+        final responseData = Map<String, Object?>.from(data);
+        responseData['type'] = '_extensionType';
+        responseData['method'] = method;
+        responseData['status'] = 'Success';
+        return developer.ServiceExtensionResponse.result(
+          json.encode(responseData),
+        );
+      case PinocchioExtensionError(:final code, :final detail):
+        return developer.ServiceExtensionResponse.error(
+          developer.ServiceExtensionResponse.extensionErrorMin + code,
+          detail,
+        );
+      case PinocchioExtensionInvalidParams(:final detail):
         return developer.ServiceExtensionResponse.error(
           developer.ServiceExtensionResponse.invalidParams,
-          e.message?.toString() ?? e.toString(),
+          detail,
         );
-      } catch (exception, stack) {
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: exception,
-            stack: stack,
-            context: ErrorDescription(
-              'during a service extension callback for "$method"',
-            ),
-          ),
-        );
-
-        return developer.ServiceExtensionResponse.error(
-          developer.ServiceExtensionResponse.extensionError,
-          json.encode(<String, String>{
-            'exception': exception.toString(),
-            'stack': stack.toString(),
-            'method': method,
-          }),
-        );
-      }
-
-      switch (result) {
-        case PinocchioExtensionSuccess(:final data):
-          final responseData = Map<String, Object?>.from(data);
-          responseData['type'] = '_extensionType';
-          responseData['method'] = method;
-          responseData['status'] = 'Success';
-          return developer.ServiceExtensionResponse.result(
-            json.encode(responseData),
-          );
-        case PinocchioExtensionError(:final code, :final detail):
-          return developer.ServiceExtensionResponse.error(
-            developer.ServiceExtensionResponse.extensionErrorMin + code,
-            detail,
-          );
-        case PinocchioExtensionInvalidParams(:final detail):
-          return developer.ServiceExtensionResponse.error(
-            developer.ServiceExtensionResponse.invalidParams,
-            detail,
-          );
-      }
-    },
-  );
+    }
+  });
 }

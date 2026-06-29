@@ -24,11 +24,11 @@ import 'package:pinocchio_cli/src/instance_registry.dart';
 
 class PinocchioCommandRunner extends CommandRunner<int> {
   PinocchioCommandRunner()
-      : _registry = InstanceRegistry(),
-        super(
-          'pinocchio',
-          'CLI for multi-instance Flutter app interaction via Pinocchio.',
-        ) {
+    : _registry = InstanceRegistry(),
+      super(
+        'pinocchio',
+        'CLI for multi-instance Flutter app interaction via Pinocchio.',
+      ) {
     argParser
       ..addOption(
         'instance',
@@ -37,7 +37,8 @@ class PinocchioCommandRunner extends CommandRunner<int> {
       )
       ..addOption(
         'uri',
-        help: 'VM service WebSocket URI (e.g., ws://127.0.0.1:8181/ws). '
+        help:
+            'VM service WebSocket URI (e.g., ws://127.0.0.1:8181/ws). '
             'Bypasses the instance registry. Mutually exclusive with --instance.',
       )
       ..addOption(

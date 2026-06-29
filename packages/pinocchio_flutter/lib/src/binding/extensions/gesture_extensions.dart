@@ -201,7 +201,8 @@ void registerGestureExtensions({
       );
 
       return PinocchioExtensionResult.success({
-        'message': 'Pinch zoomed (scale: $scale) on element matching: '
+        'message':
+            'Pinch zoomed (scale: $scale) on element matching: '
             '${matcher.toJson()}',
       });
     },

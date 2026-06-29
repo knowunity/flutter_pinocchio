@@ -29,7 +29,7 @@ class VideoRecorderOptions {
 /// Port of Playwright's VideoRecorder class.
 class VideoRecorder {
   VideoRecorder(this._options, this._ffmpegSink, {Stopwatch? stopwatch})
-      : _lastWriteStopwatch = stopwatch ?? Stopwatch();
+    : _lastWriteStopwatch = stopwatch ?? Stopwatch();
 
   final VideoRecorderOptions _options;
   final FfmpegSink _ffmpegSink;

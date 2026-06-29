@@ -50,11 +50,12 @@ class CapturedFrame {
 ///
 /// If [targetWidth] and [targetHeight] are provided, the capture should
 /// scale to those dimensions. Otherwise captures at the view's native size.
-typedef FrameCapturer = Future<CapturedFrame?> Function(
-  RenderView renderView, {
-  int? targetWidth,
-  int? targetHeight,
-});
+typedef FrameCapturer =
+    Future<CapturedFrame?> Function(
+      RenderView renderView, {
+      int? targetWidth,
+      int? targetHeight,
+    });
 
 /// Default frame capturer that uses the real rendering pipeline.
 ///
@@ -89,9 +90,7 @@ Future<CapturedFrame?> defaultFrameCapturer(
     scene = builder.build();
     image = await scene.toImage(width, height);
 
-    final byteData = await image.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    );
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (byteData == null) {
       debugPrint(
         'defaultFrameCapturer: toByteData returned null — '
@@ -114,7 +113,7 @@ Future<CapturedFrame?> defaultFrameCapturer(
 /// Captures frames from the Flutter render tree at regular intervals.
 class ScreencastService {
   ScreencastService({FrameCapturer? frameCapturer, this.maxSize})
-      : _frameCapturer = frameCapturer ?? defaultFrameCapturer;
+    : _frameCapturer = frameCapturer ?? defaultFrameCapturer;
 
   /// Optional max size constraint. Frames are downscaled to fit if set.
   final Size? maxSize;
@@ -187,8 +186,11 @@ class ScreencastService {
     final nativeHeight = physicalSize.height.round();
 
     // Compute target dimensions, applying maxSize constraint if set.
-    final (targetWidth, targetHeight) =
-        computeFrameSize(nativeWidth, nativeHeight, maxSize);
+    final (targetWidth, targetHeight) = computeFrameSize(
+      nativeWidth,
+      nativeHeight,
+      maxSize,
+    );
 
     _captureAttempts++;
 
@@ -256,10 +258,7 @@ class ScreencastService {
   /// what frames are actually captured at.
   static (int, int) computeFrameSize(int width, int height, Size? maxSize) {
     if (maxSize != null && (width > maxSize.width || height > maxSize.height)) {
-      final scale = math.min(
-        maxSize.width / width,
-        maxSize.height / height,
-      );
+      final scale = math.min(maxSize.width / width, maxSize.height / height);
       width = (width * scale).floor();
       height = (height * scale).floor();
     }

@@ -20,8 +20,8 @@ class ScreencastWebServer implements ScreencastServer {
   ScreencastWebServer({
     required ScreencastServiceFactory screencastServiceFactory,
     required ViewportSizeProvider viewportSizeProvider,
-  })  : _screencastServiceFactory = screencastServiceFactory,
-        _viewportSizeProvider = viewportSizeProvider;
+  }) : _screencastServiceFactory = screencastServiceFactory,
+       _viewportSizeProvider = viewportSizeProvider;
 
   final ScreencastServiceFactory _screencastServiceFactory;
   final ViewportSizeProvider _viewportSizeProvider;
@@ -51,8 +51,11 @@ class ScreencastWebServer implements ScreencastServer {
     final maxSize = (maxWidth != null && maxHeight != null)
         ? Size(maxWidth.toDouble(), maxHeight.toDouble())
         : null;
-    final (frameW, frameH) =
-        ScreencastService.computeFrameSize(nativeW, nativeH, maxSize);
+    final (frameW, frameH) = ScreencastService.computeFrameSize(
+      nativeW,
+      nativeH,
+      maxSize,
+    );
 
     // No wsPort yet — the CLI is probing to discover the transport type.
     // Return viewport info so it can compute video dimensions, then it will

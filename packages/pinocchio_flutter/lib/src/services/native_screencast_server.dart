@@ -14,8 +14,8 @@ class NativeScreencastServer implements ScreencastServer {
   NativeScreencastServer({
     required ScreencastServiceFactory screencastServiceFactory,
     required ViewportSizeProvider viewportSizeProvider,
-  })  : _screencastServiceFactory = screencastServiceFactory,
-        _viewportSizeProvider = viewportSizeProvider;
+  }) : _screencastServiceFactory = screencastServiceFactory,
+       _viewportSizeProvider = viewportSizeProvider;
 
   final ScreencastServiceFactory _screencastServiceFactory;
   final ViewportSizeProvider _viewportSizeProvider;
