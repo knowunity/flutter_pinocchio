@@ -117,6 +117,35 @@ void main() {
       final out = collapseOverlapping([a, b]);
       expect(out.single.states, containsAll(['focused', 'selected']));
     });
+
+    test('merges into a home node whose actions/states came from a const [] '
+        'cast without throwing', () {
+      final home = Entry(
+        id: 1,
+        role: 'group',
+        name: '',
+        actions: (const <dynamic>[]).cast<String>(),
+        states: (const <dynamic>[]).cast<String>(),
+        rect: [0, 0, 100, 40],
+      );
+      final tapTarget = Entry(
+        id: 2,
+        role: 'tappable',
+        name: '',
+        actions: ['tap'],
+        states: ['focused'],
+        rect: [0, 0, 100, 40],
+      );
+
+      late List<Entry> out;
+      expect(
+        () => out = collapseOverlapping([home, tapTarget]),
+        returnsNormally,
+      );
+      expect(out, hasLength(1));
+      expect(out.single.actions, contains('tap'));
+      expect(out.single.states, contains('focused'));
+    });
   });
 
   group('mergeKeys', () {

@@ -35,8 +35,8 @@ class Entry {
     List<String>? states,
     List<String>? actions,
     this.value = '',
-  }) : states = states ?? [],
-       actions = actions ?? [];
+  }) : states = List<String>.from(states ?? const <String>[]),
+       actions = List<String>.from(actions ?? const <String>[]);
 
   int? id;
   String role;
