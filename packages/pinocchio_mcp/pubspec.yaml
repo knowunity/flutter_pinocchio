@@ -1,6 +1,6 @@
 name: pinocchio_mcp
 description: MCP server that lets AI agents (Claude, Copilot, Cursor) inspect and interact with running Flutter apps — tap, scroll, type, and screenshot.
-version: 0.5.1
+version: 0.5.2
 repository: https://github.com/leancodepl/pinocchio_mcp
 issue_tracker: https://github.com/leancodepl/pinocchio_mcp/issues
 topics:

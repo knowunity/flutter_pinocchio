@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:logging/logging.dart' as logging;
+import 'package:pinocchio_mcp/src/fast/screenshot_archive.dart';
 import 'package:pinocchio_mcp/src/fast/session.dart';
 import 'package:pinocchio_mcp/src/version.g.dart' as v;
 import 'package:pinocchio_mcp/src/vm_service/tools/core_tools.dart';
@@ -24,7 +25,12 @@ final class VmServiceContext {
   VmServiceContext()
     : connector = VmServiceConnector(),
       _logger = logging.Logger('VmServiceContext') {
-    _session = FastSession(connector, _logger, jsonMode: jsonModeFromEnv());
+    _session = FastSession(
+      connector,
+      _logger,
+      jsonMode: jsonModeFromEnv(),
+      archive: ScreenshotArchive.fromEnv(_logger),
+    );
   }
 
   final VmServiceConnector connector;
@@ -111,6 +117,7 @@ final class VmServiceContext {
             // return the initial screen so the agent starts with a snapshot.
             _session.reset();
             await _session.baselineErrors();
+            _session.archive?.startSession(uri);
             return _session.buildResult(
               'Connected to app at $uri.',
               expectChange: false,

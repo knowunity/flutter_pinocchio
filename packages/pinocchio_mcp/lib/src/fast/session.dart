@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:logging/logging.dart' as logging;
+import 'package:pinocchio_mcp/src/fast/screenshot_archive.dart';
 import 'package:pinocchio_mcp/src/fast/snapshot.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
@@ -23,7 +24,12 @@ const loadingIdentifier = 'loading';
 /// Replaces the wrapper's top-level mutable globals so the state is owned by the
 /// connection and reset cleanly on (re)connect.
 class FastSession {
-  FastSession(this.connector, this.logger, {this.jsonMode = false});
+  FastSession(
+    this.connector,
+    this.logger, {
+    this.jsonMode = false,
+    this.archive,
+  });
 
   final VmServiceConnector connector;
   final logging.Logger logger;
@@ -31,6 +37,11 @@ class FastSession {
   /// When true, action results are emitted as JSON (opt-in via the
   /// `PINOCCHIO_JSON` env flag) instead of the default line-grammar text.
   final bool jsonMode;
+
+  /// When set (opt-in via `PINOCCHIO_SCREENSHOT_DIR`), every settled screen is
+  /// also written to disk for later human review — out of band from the result
+  /// returned to the agent, so it adds no token cost.
+  final ScreenshotArchive? archive;
 
   Snapshot? lastSnapshot;
   int lastLogCount = 0;
@@ -62,6 +73,8 @@ class FastSession {
     final snap = await captureSnapshot(connector);
     final prev = lastSnapshot;
     lastSnapshot = snap;
+
+    await archive?.capture(connector, action: action, route: snap.route);
 
     var added = <String>{};
     var removed = 0;
