@@ -13,10 +13,6 @@ class McpCommand extends Command<int> {
       ..addOption(
         'log-file',
         help: 'Path to log file. If not set, logs to stderr.',
-      )
-      ..addOption(
-        'sse-port',
-        help: 'Port for SSE server. If not set, uses stdio transport.',
       );
   }
 
@@ -24,16 +20,13 @@ class McpCommand extends Command<int> {
   String get name => 'mcp';
 
   @override
-  String get description =>
-      'Run the Pinocchio MCP server (stdio or SSE transport).';
+  String get description => 'Run the Pinocchio MCP server (stdio transport).';
 
   @override
   Future<int> run() async {
     final logLevel = (argResults!.option('log-level') ?? 'INFO').toUpperCase();
     final logFile = argResults!.option('log-file');
-    final ssePortStr = argResults!.option('sse-port');
-    final ssePort = ssePortStr != null ? int.tryParse(ssePortStr) : null;
 
-    return runMcpServer(logLevel: logLevel, logFile: logFile, ssePort: ssePort);
+    return runMcpServer(logLevel: logLevel, logFile: logFile);
   }
 }

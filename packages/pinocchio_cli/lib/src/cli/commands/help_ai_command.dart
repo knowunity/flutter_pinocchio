@@ -345,11 +345,9 @@ Run the Pinocchio MCP server (preserves original pinocchio_mcp behavior).
   Options:
     -l, --log-level <level>   FINEST|FINER|FINE|CONFIG|INFO|WARNING|SEVERE (default: INFO)
     --log-file <path>         Log file path (default: stderr)
-    --sse-port <port>         Use SSE transport on this port (default: stdio)
 
   Example:
     pinocchio mcp
-    pinocchio mcp --sse-port 3000
 
 ---
 

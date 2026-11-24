@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:logging/logging.dart' as logging;
-import 'package:pinocchio_mcp/src/compat/copilot_stdio_server_transport.dart';
 import 'package:pinocchio_mcp/src/version.g.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_context.dart';
 import 'package:mcp_dart/mcp_dart.dart';
@@ -41,13 +40,8 @@ visual/pixel questions the element list cannot answer.
 
 /// Runs the Pinocchio MCP server with the given configuration.
 ///
-/// Sets up logging, creates the MCP server with tools, and runs it on either
-/// stdio or SSE transport depending on whether [ssePort] is provided.
-Future<int> runMcpServer({
-  required String logLevel,
-  String? logFile,
-  int? ssePort,
-}) async {
+/// Sets up logging, creates the MCP server with tools, and runs it over stdio.
+Future<int> runMcpServer({required String logLevel, String? logFile}) async {
   setupLogging(logLevel, logFile);
 
   final vmService = VmServiceContext();
@@ -62,11 +56,7 @@ Future<int> runMcpServer({
 
   vmService.registerTools(server);
 
-  if (ssePort != null) {
-    return _runSseServer(server, ssePort);
-  } else {
-    return _runStdioServer(server);
-  }
+  return _runStdioServer(server);
 }
 
 void setupLogging(String logLevelName, String? logFile) {
@@ -103,7 +93,7 @@ String _formatTime(DateTime time) {
 Future<int> _runStdioServer(McpServer server) async {
   final logger = logging.Logger('main');
 
-  final transport = CopilotCompatStdioServerTransport();
+  final transport = StdioServerTransport();
 
   try {
     logger.fine('Running MCP server on stdio');
@@ -119,37 +109,6 @@ Future<int> _runStdioServer(McpServer server) async {
 
   await server.close();
   await transport.close();
-  logger.info('Stopped');
-  return 0;
-}
-
-Future<int> _runSseServer(McpServer server, int ssePort) async {
-  final logger = logging.Logger('main');
-  final sseServerManager = SseServerManager(server);
-  try {
-    final httpServer = await HttpServer.bind(
-      InternetAddress.loopbackIPv4,
-      ssePort,
-    );
-    logger.fine('Running MCP server on SSE port $ssePort');
-    unawaited(
-      ExitSignal().wait.then((signal) {
-        logger.info('Received ${signal.name}, stopping');
-        unawaited(httpServer.close());
-      }),
-    );
-
-    await for (final request in httpServer) {
-      unawaited(sseServerManager.handleRequest(request));
-    }
-
-    logger.info('Stopping');
-    await server.close();
-  } catch (e, st) {
-    logger.severe('Error when waiting for MCP client connection', e, st);
-    return 1;
-  }
-
   logger.info('Stopped');
   return 0;
 }

@@ -22,10 +22,6 @@ ArgParser buildParser() {
     ..addOption(
       'log-file',
       help: 'Path to log file. If not set, logs to stderr.',
-    )
-    ..addOption(
-      'sse-port',
-      help: 'Port for SSE server. If not set, uses stdio transport.',
     );
 }
 
@@ -55,14 +51,8 @@ Future<int> main(List<String> arguments) async {
 
     final logLevel = (results.option('log-level') ?? 'INFO').toUpperCase();
     final logFile = results.option('log-file');
-    final ssePortStr = results.option('sse-port');
-    final ssePort = ssePortStr != null ? int.tryParse(ssePortStr) : null;
 
-    return await runMcpServer(
-      logLevel: logLevel,
-      logFile: logFile,
-      ssePort: ssePort,
-    );
+    return await runMcpServer(logLevel: logLevel, logFile: logFile);
   } on FormatException catch (e) {
     stderr
       ..writeln(e.message)
