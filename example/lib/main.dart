@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 import 'package:pinocchio_flutter/pinocchio_flutter.dart';
-import 'package:pinocchio_logging/pinocchio_logging.dart';
 
+import 'log_collector.dart';
 import 'router.dart';
 
 void main() {

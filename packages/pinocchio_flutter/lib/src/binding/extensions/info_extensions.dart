@@ -10,30 +10,18 @@ import 'package:pinocchio_flutter/src/version.g.dart' as v;
 /// configured. Carries setup instructions for the user.
 const _logCollectorMissingHelp = '''Log collection is not configured.
 
-To enable log collection, provide a LogCollector via PinocchioConfiguration:
+To enable it, pass a LogCollector to PinocchioConfiguration:
 
-Option 1: Using the "logging" package (pub.dev/packages/logging)
-  - Add dependency: flutter pub add pinocchio_logging
-  - Initialize: PinocchioBinding.ensureInitialized(
-      PinocchioConfiguration(logCollector: LoggingLogCollector()),
-    );
+  PinocchioBinding.ensureInitialized(
+    PinocchioConfiguration(logCollector: collector),
+  );
 
-Option 2: Using the "logger" package (pub.dev/packages/logger)
-  - Add dependency: flutter pub add pinocchio_logger
-  - Initialize: final collector = LoggerLogCollector();
-    PinocchioBinding.ensureInitialized(
-      PinocchioConfiguration(logCollector: collector),
-    );
-    final logger = Logger(output: MultiOutput([ConsoleOutput(), collector]));
+For the "logging" or "logger" package, copy the ready-made collector from
+docs/APP_SETUP.md ("Forward your app's logs"):
+https://github.com/knowunity/flutter_pinocchio/blob/main/docs/APP_SETUP.md#5-forward-your-apps-logs-optional
 
-Option 3: Using PrintLogCollector for custom logging
-  - Initialize: final collector = PrintLogCollector();
-    PinocchioBinding.ensureInitialized(
-      PinocchioConfiguration(logCollector: collector),
-    );
-  - Call collector.addLog(message) from your logging listener.
-
-See https://pub.dev/packages/pinocchio_flutter for more details.''';
+For anything else, use PrintLogCollector and call collector.addLog(message)
+from your own logging listener.''';
 
 /// Registers read-only informational `pinocchio.*` extensions.
 ///

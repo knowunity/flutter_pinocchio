@@ -7,8 +7,8 @@
 /// See also:
 /// - [PrintLogCollector] - A generic implementation that can be used with any
 ///   logging solution by calling [PrintLogCollector.addLog].
-/// - `LoggingLogCollector` from `pinocchio_logging` - For the `logging` package.
-/// - `LoggerLogCollector` from `pinocchio_logger` - For the `logger` package.
+/// - `docs/APP_SETUP.md` ("Forward your app's logs") - Copyable collectors for
+///   the `logging` and `logger` packages.
 abstract class LogCollector {
   /// Starts collecting logs.
   ///

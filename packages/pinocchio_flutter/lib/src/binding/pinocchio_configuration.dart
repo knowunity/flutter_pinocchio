@@ -76,30 +76,11 @@ class PinocchioConfiguration {
 
   /// Optional log collector for capturing application logs.
   ///
-  /// If not provided, the `get_logs` MCP tool will return an error with
+  /// If not provided, the `logs` MCP tool returns an error with
   /// instructions on how to configure logging.
   ///
-  /// ## Using the `logging` package
-  ///
-  /// ```dart
-  /// import 'package:pinocchio_logging/pinocchio_logging.dart';
-  ///
-  /// PinocchioBinding.ensureInitialized(
-  ///   PinocchioConfiguration(logCollector: LoggingLogCollector()),
-  /// );
-  /// ```
-  ///
-  /// ## Using the `logger` package
-  ///
-  /// ```dart
-  /// import 'package:pinocchio_logger/pinocchio_logger.dart';
-  ///
-  /// final collector = LoggerLogCollector();
-  /// PinocchioBinding.ensureInitialized(
-  ///   PinocchioConfiguration(logCollector: collector),
-  /// );
-  /// final logger = Logger(output: MultiOutput([ConsoleOutput(), collector]));
-  /// ```
+  /// For the `logging` or `logger` package, copy the collector from
+  /// `docs/APP_SETUP.md` ("Forward your app's logs") into the app.
   ///
   /// ## Using PrintLogCollector for custom logging
   ///

@@ -8,7 +8,5 @@ workspace:
   - packages/pinocchio_mcp
   - packages/pinocchio_cli
   - packages/pinocchio_flutter
-  - packages/pinocchio_logging
-  - packages/pinocchio_logger
   - example
   - tool

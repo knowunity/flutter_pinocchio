@@ -45,16 +45,6 @@ jobs:
           cd packages/pinocchio_flutter
           flutter pub get
 
-      - name: Install dependencies for pinocchio_logger
-        run: |
-          cd packages/pinocchio_logger
-          flutter pub get
-
-      - name: Install dependencies for pinocchio_logging
-        run: |
-          cd packages/pinocchio_logging
-          flutter pub get
-
       - name: Check version.g.dart is in sync
         run: |
           dart tool/generate_version.dart
@@ -78,16 +68,6 @@ jobs:
           cd packages/pinocchio_flutter
           flutter analyze --fatal-infos lib
 
-      - name: Analyze pinocchio_logger
-        run: |
-          cd packages/pinocchio_logger
-          flutter analyze --fatal-infos lib
-
-      - name: Analyze pinocchio_logging
-        run: |
-          cd packages/pinocchio_logging
-          flutter analyze --fatal-infos lib
-
       - name: Check formatting for pinocchio_mcp
         run: |
           cd packages/pinocchio_mcp
@@ -101,16 +81,6 @@ jobs:
       - name: Check formatting for pinocchio_flutter
         run: |
           cd packages/pinocchio_flutter
-          dart format --set-exit-if-changed lib
-
-      - name: Check formatting for pinocchio_logger
-        run: |
-          cd packages/pinocchio_logger
-          dart format --set-exit-if-changed lib
-
-      - name: Check formatting for pinocchio_logging
-        run: |
-          cd packages/pinocchio_logging
           dart format --set-exit-if-changed lib
 
       - name: Check formatting for tool
@@ -166,16 +136,6 @@ jobs:
           cd packages/pinocchio_flutter
           flutter pub get
 
-      - name: Install dependencies for pinocchio_logger
-        run: |
-          cd packages/pinocchio_logger
-          flutter pub get
-
-      - name: Install dependencies for pinocchio_logging
-        run: |
-          cd packages/pinocchio_logging
-          flutter pub get
-
       - name: Analyze pinocchio_mcp
         run: |
           cd packages/pinocchio_mcp
@@ -189,16 +149,6 @@ jobs:
       - name: Analyze pinocchio_flutter
         run: |
           cd packages/pinocchio_flutter
-          flutter analyze --fatal-infos lib
-
-      - name: Analyze pinocchio_logger
-        run: |
-          cd packages/pinocchio_logger
-          flutter analyze --fatal-infos lib
-
-      - name: Analyze pinocchio_logging
-        run: |
-          cd packages/pinocchio_logging
           flutter analyze --fatal-infos lib
 
       - name: Run tests for pinocchio_mcp
