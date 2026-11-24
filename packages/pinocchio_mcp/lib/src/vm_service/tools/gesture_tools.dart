@@ -1,4 +1,3 @@
-import 'package:logging/logging.dart' as logging;
 import 'package:pinocchio_mcp/src/fast/session.dart';
 import 'package:pinocchio_mcp/src/fast/targeting.dart';
 import 'package:pinocchio_mcp/src/formatting.dart';
@@ -14,12 +13,7 @@ JsonSchema get _uidSchema => JsonSchema.string(
 /// `double_tap`, `pinch_zoom`. Each addresses its target `uid ≫ key > label > '
 /// text ≫ x,y`, performs the gesture, waits for the UI to settle, and returns
 /// the new screen.
-void registerGestureTools(
-  McpServer server,
-  FastSession session,
-  logging.Logger logger,
-) {
-  final connector = session.connector;
+void registerGestureTools(McpServer server, ToolRunner runner) {
   server
     ..registerTool(
       'swipe',
@@ -50,48 +44,43 @@ void registerGestureTools(
           'endY': JsonSchema.number(description: 'End y (coordinate mode).'),
         },
       ),
-      callback: (args, extra) async {
-        try {
-          final swipeArgs = <String, dynamic>{};
-          if (args.containsKey('startX')) {
-            if (!args.containsKey('startY') ||
-                !args.containsKey('endX') ||
-                !args.containsKey('endY')) {
-              return errorResult(
-                'Coordinate swipe needs startX, startY, endX, endY.',
-              );
-            }
-            swipeArgs['startX'] = args['startX'].toString();
-            swipeArgs['startY'] = args['startY'].toString();
-            swipeArgs['endX'] = args['endX'].toString();
-            swipeArgs['endY'] = args['endY'].toString();
-          } else {
-            if (!args.containsKey('direction')) {
-              return errorResult(
-                'Element swipe needs a direction (left/right/up/down).',
-              );
-            }
-            final uid = parseUid(args['uid']);
-            if (uid != null) {
-              final e = await session.resolveUid(uid);
-              swipeArgs['x'] = e.cx.toString();
-              swipeArgs['y'] = e.cy.toString();
-            } else {
-              swipeArgs.addAll(buildMatcher(args));
-            }
-            swipeArgs['direction'] = args['direction'] as String;
-            if (args.containsKey('distance')) {
-              swipeArgs['distance'] = args['distance'].toString();
-            }
+      callback: runner.wrap('swipe', (args, conn) async {
+        final connector = conn.connector;
+        final swipeArgs = <String, dynamic>{};
+        if (args.containsKey('startX')) {
+          if (!args.containsKey('startY') ||
+              !args.containsKey('endX') ||
+              !args.containsKey('endY')) {
+            return errorResult(
+              'Coordinate swipe needs startX, startY, endX, endY.',
+            );
           }
-          await connector.call(PinocchioExtensions.swipe, swipeArgs);
-          return session.buildResult('Swiped.');
-        } on StaleUidException catch (e) {
-          return session.staleResult(e.message);
-        } catch (e) {
-          return errorResult('swipe failed: $e');
+          swipeArgs['startX'] = args['startX'].toString();
+          swipeArgs['startY'] = args['startY'].toString();
+          swipeArgs['endX'] = args['endX'].toString();
+          swipeArgs['endY'] = args['endY'].toString();
+        } else {
+          if (!args.containsKey('direction')) {
+            return errorResult(
+              'Element swipe needs a direction (left/right/up/down).',
+            );
+          }
+          final uid = parseUid(args['uid']);
+          if (uid != null) {
+            final e = await conn.resolveUid(uid);
+            swipeArgs['x'] = e.cx.toString();
+            swipeArgs['y'] = e.cy.toString();
+          } else {
+            swipeArgs.addAll(buildMatcher(args));
+          }
+          swipeArgs['direction'] = args['direction'] as String;
+          if (args.containsKey('distance')) {
+            swipeArgs['distance'] = args['distance'].toString();
+          }
         }
-      },
+        await connector.call(PinocchioExtensions.swipe, swipeArgs);
+        return conn.buildResult('Swiped.');
+      }),
     )
     ..registerTool(
       'long_press',
@@ -109,18 +98,13 @@ void registerGestureTools(
           'y': JsonSchema.number(description: 'y — last resort.'),
         },
       ),
-      callback: (args, extra) async {
-        try {
-          final m = await session.gestureMatcher(args);
-          if (m == null) return errorResult('long_press needs a target.');
-          await connector.call(PinocchioExtensions.longPress, m);
-          return session.buildResult('Long pressed ${describeTarget(args)}.');
-        } on StaleUidException catch (e) {
-          return session.staleResult(e.message);
-        } catch (e) {
-          return errorResult('long_press failed: $e');
-        }
-      },
+      callback: runner.wrap('long_press', (args, conn) async {
+        final connector = conn.connector;
+        final m = await conn.gestureMatcher(args);
+        if (m == null) return errorResult('long_press needs a target.');
+        await connector.call(PinocchioExtensions.longPress, m);
+        return conn.buildResult('Long pressed ${describeTarget(args)}.');
+      }),
     )
     ..registerTool(
       'double_tap',
@@ -138,18 +122,13 @@ void registerGestureTools(
           'y': JsonSchema.number(description: 'y — last resort.'),
         },
       ),
-      callback: (args, extra) async {
-        try {
-          final m = await session.gestureMatcher(args);
-          if (m == null) return errorResult('double_tap needs a target.');
-          await connector.call(PinocchioExtensions.doubleTap, m);
-          return session.buildResult('Double tapped ${describeTarget(args)}.');
-        } on StaleUidException catch (e) {
-          return session.staleResult(e.message);
-        } catch (e) {
-          return errorResult('double_tap failed: $e');
-        }
-      },
+      callback: runner.wrap('double_tap', (args, conn) async {
+        final connector = conn.connector;
+        final m = await conn.gestureMatcher(args);
+        if (m == null) return errorResult('double_tap needs a target.');
+        await connector.call(PinocchioExtensions.doubleTap, m);
+        return conn.buildResult('Double tapped ${describeTarget(args)}.');
+      }),
     )
     ..registerTool(
       'pinch_zoom',
@@ -173,27 +152,22 @@ void registerGestureTools(
         },
         required: ['scale'],
       ),
-      callback: (args, extra) async {
+      callback: runner.wrap('pinch_zoom', (args, conn) async {
+        final connector = conn.connector;
         final scale = (args['scale'] as num).toDouble();
         if (scale <= 0) return errorResult('scale must be a positive number.');
         final startDistance = (args['start_distance'] as num?)?.toDouble();
         if (startDistance != null && startDistance <= 0) {
           return errorResult('start_distance must be a positive number.');
         }
-        try {
-          final m = await session.gestureMatcher(args);
-          if (m == null) return errorResult('pinch_zoom needs a target.');
-          await connector.call(PinocchioExtensions.pinchZoom, {
-            ...m,
-            'scale': scale,
-            if (startDistance != null) 'startDistance': startDistance,
-          });
-          return session.buildResult('Pinch zoomed ${describeTarget(args)}.');
-        } on StaleUidException catch (e) {
-          return session.staleResult(e.message);
-        } catch (e) {
-          return errorResult('pinch_zoom failed: $e');
-        }
-      },
+        final m = await conn.gestureMatcher(args);
+        if (m == null) return errorResult('pinch_zoom needs a target.');
+        await connector.call(PinocchioExtensions.pinchZoom, {
+          ...m,
+          'scale': scale,
+          if (startDistance != null) 'startDistance': startDistance,
+        });
+        return conn.buildResult('Pinch zoomed ${describeTarget(args)}.');
+      }),
     );
 }

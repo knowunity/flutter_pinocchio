@@ -1,17 +1,11 @@
 import 'dart:convert';
 
-import 'package:logging/logging.dart' as logging;
 import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
-import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
 /// Registers the advanced escape hatch `extension`, for invoking app-specific
 /// VM service extensions that are not part of pinocchio's built-in surface.
-void registerExtensionTools(
-  McpServer server,
-  VmServiceConnector connector,
-  logging.Logger logger,
-) {
+void registerExtensionTools(McpServer server, ToolRunner runner) {
   // Intentionally no readOnlyHint/idempotentHint — behavior depends entirely
   // on the target extension.
   server.registerTool(
@@ -34,15 +28,12 @@ void registerExtensionTools(
       },
       required: ['name'],
     ),
-    callback: (args, extra) async {
+    callback: runner.wrap('extension', (args, conn) async {
       final name = args['name'] as String;
       final extArgs =
           (args['args'] as Map?)?.cast<String, dynamic>() ?? const {};
-      logger.info('Calling extension: $name with args: $extArgs');
-      return runTool(logger, 'extension', () async {
-        final response = await connector.callCustomExtension(name, extArgs);
-        return textResult(jsonEncode(response));
-      });
-    },
+      final response = await conn.connector.callCustomExtension(name, extArgs);
+      return textResult(jsonEncode(response));
+    }),
   );
 }

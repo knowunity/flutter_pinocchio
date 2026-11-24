@@ -1,4 +1,3 @@
-import 'package:logging/logging.dart' as logging;
 import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
@@ -9,11 +8,7 @@ import 'package:mcp_dart/mcp_dart.dart';
 /// answers "is this screen broken?" — a deterministic, numeric defect list read
 /// from the render tree, so the agent stops re-deriving overflow/off-screen
 /// facts from a screenshot.
-void registerLayoutTools(
-  McpServer server,
-  VmServiceConnector connector,
-  logging.Logger logger,
-) {
+void registerLayoutTools(McpServer server, ToolRunner runner) {
   server.registerTool(
     'check_layout',
     description:
@@ -38,29 +33,24 @@ void registerLayoutTools(
         ),
       },
     ),
-    callback: (args, extra) async {
+    callback: runner.wrap('check_layout', (args, conn) async {
       final includeOverlap = args['include_overlap'] == true;
-      logger.info('Checking layout health (include_overlap: $includeOverlap)');
+      final Map<String, dynamic> response;
       try {
-        final response = await connector.call(
-          PinocchioExtensions.layoutHealth,
-          {if (includeOverlap) 'include_overlap': 'true'},
-        );
-        return textResult(formatLayoutReport(response));
-      } on VmServiceExtensionException catch (err) {
+        response = await conn.connector.call(PinocchioExtensions.layoutHealth, {
+          if (includeOverlap) 'include_overlap': 'true',
+        });
+      } on VmServiceExtensionException {
         // The extension is missing when the app build predates Phase 5's
         // binding — surface that clearly rather than as a generic failure.
-        logger.warning('layoutHealth unavailable', err);
         return errorResult(
           'layout-health unavailable — this app build lacks '
           '${PinocchioExtensions.prefix}${PinocchioExtensions.layoutHealth} (needs pinocchio_flutter with '
           'the layout-health extension). Fall back to a screenshot.',
         );
-      } catch (err) {
-        logger.warning('Failed to check layout', err);
-        return errorResult(err.toString());
       }
-    },
+      return textResult(formatLayoutReport(response));
+    }),
   );
 }
 

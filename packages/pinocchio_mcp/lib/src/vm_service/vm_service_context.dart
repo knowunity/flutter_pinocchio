@@ -10,6 +10,7 @@ import 'package:pinocchio_mcp/src/vm_service/tools/gesture_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/inspection_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/layout_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/system_tools.dart';
+import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
@@ -31,6 +32,7 @@ final class VmServiceContext {
       jsonMode: jsonModeFromEnv(),
       archive: ScreenshotArchive.fromEnv(_logger),
     );
+    _runner = ToolRunner(_logger, _session);
   }
 
   final VmServiceConnector connector;
@@ -39,20 +41,23 @@ final class VmServiceContext {
   /// Per-connection snapshot/error state shared by the action-returning tools.
   late final FastSession _session;
 
+  /// The shared error-handling wrapper every non-lifecycle tool goes through.
+  late final ToolRunner _runner;
+
   /// Registers all VM service related tools with the MCP server.
   ///
   /// Connection lifecycle tools (`connect`, `disconnect`) are registered here
   /// because they own the version-compatibility handshake with the binding
   /// and don't fit the standard tool error-handling shape. Everything else
-  /// is delegated to themed registration functions.
+  /// is delegated to themed registration functions, all wrapped by [_runner].
   void registerTools(McpServer server) {
     _registerConnectionTools(server);
-    registerCoreTools(server, _session, _logger);
-    registerGestureTools(server, _session, _logger);
-    registerInspectionTools(server, _session, _logger);
-    registerLayoutTools(server, connector, _logger);
-    registerExtensionTools(server, connector, _logger);
-    registerSystemTools(server, connector, _logger);
+    registerCoreTools(server, _runner);
+    registerGestureTools(server, _runner);
+    registerInspectionTools(server, _runner);
+    registerLayoutTools(server, _runner);
+    registerExtensionTools(server, _runner);
+    registerSystemTools(server, _runner);
   }
 
   void _registerConnectionTools(McpServer server) {

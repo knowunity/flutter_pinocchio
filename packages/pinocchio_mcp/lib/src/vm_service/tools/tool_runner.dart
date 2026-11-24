@@ -1,32 +1,50 @@
 import 'package:logging/logging.dart' as logging;
 import 'package:mcp_dart/mcp_dart.dart';
+import 'package:pinocchio_mcp/src/fast/session.dart';
+import 'package:pinocchio_mcp/src/fast/targeting.dart';
+import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 
-/// Wraps a tool callback body in the standard error-handling boilerplate:
-/// run the body, and on any throw log a warning and return a
-/// [CallToolResult] with `isError: true` and the exception's message.
+/// The single error-handling wrapper every MCP tool (except `connect` /
+/// `disconnect`, which own the version handshake) goes through.
 ///
-/// Used by tools that want the default failure semantics. Tools with
-/// non-trivial mid-flow control (e.g. `connect` rolling back on a version
-/// mismatch) should not use this helper.
-Future<CallToolResult> runTool(
-  logging.Logger logger,
-  String operation,
-  Future<CallToolResult> Function() body,
-) async {
-  try {
-    return await body();
-  } catch (err) {
-    logger.warning('Failed to $operation', err);
-    return CallToolResult(
-      isError: true,
-      content: [TextContent(text: err.toString())],
-    );
+/// [wrap] hands the tool body the connection it acts on and maps any throw to
+/// an error [CallToolResult] the same way for every tool:
+/// - [StaleUidException] → the message plus a fresh screen
+///   ([FastSession.staleResult]), so the agent recovers in one turn;
+/// - [VmServiceExtensionException] → the VM service's own error text (it often
+///   carries setup instructions);
+/// - anything else → `"<tool> failed: <error>"`.
+///
+/// Unexpected failures are logged with the tool name.
+final class ToolRunner {
+  ToolRunner(this._logger, this._session);
+
+  final logging.Logger _logger;
+  final FastSession _session;
+
+  /// Wraps [body] as the `callback` for `McpServer.registerTool`.
+  ToolFunction wrap(
+    String name,
+    Future<CallToolResult> Function(Map<String, dynamic> args, FastSession conn)
+    body,
+  ) {
+    return (args, extra) async {
+      try {
+        return await body(args, _session);
+      } on StaleUidException catch (e) {
+        return _session.staleResult(e.message);
+      } on VmServiceExtensionException catch (e, st) {
+        _logger.warning('$name failed', e, st);
+        return errorResult(e.error ?? e.message);
+      } catch (e, st) {
+        _logger.warning('$name failed', e, st);
+        return errorResult('$name failed: $e');
+      }
+    };
   }
 }
 
-/// A plain error [CallToolResult] (`isError: true`) carrying [message] —
-/// used by tools that handle their own control flow and so cannot defer to
-/// [runTool]'s blanket catch.
+/// A plain error [CallToolResult] (`isError: true`) carrying [message].
 CallToolResult errorResult(String message) =>
     CallToolResult(isError: true, content: [TextContent(text: message)]);
 

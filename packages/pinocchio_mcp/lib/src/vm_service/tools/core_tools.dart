@@ -1,4 +1,3 @@
-import 'package:logging/logging.dart' as logging;
 import 'package:pinocchio_mcp/src/fast/session.dart';
 import 'package:pinocchio_mcp/src/fast/snapshot.dart';
 import 'package:pinocchio_mcp/src/fast/targeting.dart';
@@ -19,12 +18,7 @@ JsonSchema get _uidSchema => JsonSchema.string(
 /// Every action waits for the UI to settle and returns the new screen as a
 /// compact element list, so the agent never follows an action with a separate
 /// perception call. Targets are addressed `uid ≫ key > label > text ≫ x,y`.
-void registerCoreTools(
-  McpServer server,
-  FastSession session,
-  logging.Logger logger,
-) {
-  final connector = session.connector;
+void registerCoreTools(McpServer server, ToolRunner runner) {
   server
     ..registerTool(
       'screen',
@@ -35,11 +29,11 @@ void registerCoreTools(
           'native dialog, external changes).',
       annotations: const ToolAnnotations(title: 'Screen', readOnlyHint: true),
       inputSchema: const ToolInputSchema(properties: {}),
-      callback: (args, extra) async {
-        return runTool(logger, 'screen', () async {
-          return session.buildResult('Current screen.', expectChange: false);
-        });
-      },
+      callback: runner.wrap(
+        'screen',
+        (args, conn) =>
+            conn.buildResult('Current screen.', expectChange: false),
+      ),
     )
     ..registerTool(
       'tap',
@@ -74,68 +68,61 @@ void registerCoreTools(
           ),
         },
       ),
-      callback: (args, extra) async {
-        final target = describeTarget(args);
-        try {
-          final uid = parseUid(args['uid']);
-          if (uid != null) {
-            final e = await session.resolveUid(uid);
-            await session.tapEntry(e);
-            return session.buildResult(
-              'Tapped e$uid${e.name.isNotEmpty ? ' "${e.name}"' : ''}.',
-            );
-          }
-          if (args['key'] != null) {
-            // Prefer the snapshot entry (semantics tap — robust during
-            // transitions where the widget matcher misses); matcher fallback.
-            final key = args['key'] as String;
-            final byKey = (session.lastSnapshot?.entries ?? const <Entry>[])
-                .where((x) => x.key == key)
-                .toList();
-            if (byKey.length == 1) {
-              await session.tapEntry(byKey.first);
-            } else {
-              await connector.call(
-                PinocchioExtensions.tap,
-                buildMatcher({'key': key}),
-              );
-            }
-            return session.buildResult('Tapped #$key.');
-          }
-          if (args['label'] case final String label) {
-            final e = await session.resolveLabel(label);
-            await session.tapEntry(e);
-            return session.buildResult('Tapped "${e.name}".');
-          }
-          if (args['text'] != null) {
+      callback: runner.wrap('tap', (args, conn) async {
+        final connector = conn.connector;
+        final uid = parseUid(args['uid']);
+        if (uid != null) {
+          final e = await conn.resolveUid(uid);
+          await conn.tapEntry(e);
+          return conn.buildResult(
+            'Tapped e$uid${e.name.isNotEmpty ? ' "${e.name}"' : ''}.',
+          );
+        }
+        if (args['key'] != null) {
+          // Prefer the snapshot entry (semantics tap — robust during
+          // transitions where the widget matcher misses); matcher fallback.
+          final key = args['key'] as String;
+          final byKey = (conn.lastSnapshot?.entries ?? const <Entry>[])
+              .where((x) => x.key == key)
+              .toList();
+          if (byKey.length == 1) {
+            await conn.tapEntry(byKey.first);
+          } else {
             await connector.call(
               PinocchioExtensions.tap,
-              buildMatcher({'text': args['text']}),
-            );
-            return session.buildResult('Tapped "${args['text']}".');
-          }
-          final coords = coordsOf(args);
-          if (coords == null) {
-            return errorResult(
-              'tap needs a target: uid, key, label, text, or x/y.',
+              buildMatcher({'key': key}),
             );
           }
-          final hint = session.addressHintAt(coords.x, coords.y);
+          return conn.buildResult('Tapped #$key.');
+        }
+        if (args['label'] case final String label) {
+          final e = await conn.resolveLabel(label);
+          await conn.tapEntry(e);
+          return conn.buildResult('Tapped "${e.name}".');
+        }
+        if (args['text'] != null) {
           await connector.call(
             PinocchioExtensions.tap,
-            buildMatcher({'x': coords.x, 'y': coords.y}),
+            buildMatcher({'text': args['text']}),
           );
-          final note = hint == null
-              ? ''
-              : ' (note: that element is $hint — prefer tapping by it)';
-          return session.buildResult('Tapped $target.$note');
-        } on StaleUidException catch (e) {
-          return session.staleResult(e.message);
-        } catch (err) {
-          logger.warning('Failed to tap $target', err);
-          return errorResult('tap $target failed: $err');
+          return conn.buildResult('Tapped "${args['text']}".');
         }
-      },
+        final coords = coordsOf(args);
+        if (coords == null) {
+          return errorResult(
+            'tap needs a target: uid, key, label, text, or x/y.',
+          );
+        }
+        final hint = conn.addressHintAt(coords.x, coords.y);
+        await connector.call(
+          PinocchioExtensions.tap,
+          buildMatcher({'x': coords.x, 'y': coords.y}),
+        );
+        final note = hint == null
+            ? ''
+            : ' (note: that element is $hint — prefer tapping by it)';
+        return conn.buildResult('Tapped ${describeTarget(args)}.$note');
+      }),
     )
     ..registerTool(
       'type',
@@ -172,7 +159,8 @@ void registerCoreTools(
         },
         required: ['text'],
       ),
-      callback: (args, extra) async {
+      callback: runner.wrap('type', (args, conn) async {
+        final connector = conn.connector;
         final input = args['text'] as String;
         Future<void> enterText(Map<String, dynamic> matcher) => connector.call(
           PinocchioExtensions.enterText,
@@ -186,10 +174,10 @@ void registerCoreTools(
           if (args['key'] != null) {
             await enterText(buildMatcher({'key': args['key']}));
           } else if (uid != null) {
-            await session.focusEntry(await session.resolveUid(uid));
+            await conn.focusEntry(await conn.resolveUid(uid));
             await enterText(buildMatcher({'focused_element': true}));
           } else if (args['label'] case final String label) {
-            await session.focusEntry(await session.resolveLabel(label));
+            await conn.focusEntry(await conn.resolveLabel(label));
             await enterText(buildMatcher({'focused_element': true}));
           } else if (coordsOf(args) case final c?) {
             await connector.call(
@@ -206,7 +194,7 @@ void registerCoreTools(
             );
           }
         } on StaleUidException catch (e) {
-          return session.staleResult(
+          return conn.staleResult(
             'TYPING failed (nothing submitted): ${e.message}',
           );
         } catch (e) {
@@ -222,26 +210,25 @@ void registerCoreTools(
             args['submit_label'] != null ||
             args['submit_text'] != null;
         if (!hasSubmit)
-          return session.buildResult('Typed into ${describeTarget(args)}.');
+          return conn.buildResult('Typed into ${describeTarget(args)}.');
 
         try {
           final submitUid = parseUid(args['submit_uid']);
           if (submitUid != null) {
-            await session.tapEntry(await session.resolveUid(submitUid));
+            await conn.tapEntry(await conn.resolveUid(submitUid));
           } else if (args['submit_key'] != null) {
             await connector.call(
               PinocchioExtensions.tap,
               buildMatcher({'key': args['submit_key']}),
             );
           } else if (args['submit_label'] case final String label) {
-            await session.tapEntry(await session.resolveLabel(label));
+            await conn.tapEntry(await conn.resolveLabel(label));
           } else {
             await connector.call(
               PinocchioExtensions.tap,
               buildMatcher({'text': args['submit_text']}),
             );
           }
-          return session.buildResult('Typed and submitted.');
         } catch (e) {
           return errorResult(
             'type: text WAS typed, but the SUBMIT tap failed: $e\n'
@@ -249,7 +236,8 @@ void registerCoreTools(
             'its uid/key; it may be hidden behind the keyboard).',
           );
         }
-      },
+        return conn.buildResult('Typed and submitted.');
+      }),
     )
     ..registerTool(
       'wait_for',
@@ -273,27 +261,24 @@ void registerCoreTools(
         },
         required: ['text'],
       ),
-      callback: (args, extra) async {
+      callback: runner.wrap('wait_for', (args, conn) async {
+        final connector = conn.connector;
         final q = (args['text'] as String).toLowerCase();
         final timeout = parseTimeout(args, defaultMs: 10000);
         final sw = Stopwatch()..start();
-        try {
-          while (sw.elapsed < timeout) {
-            if (await screenContains(connector, q)) {
-              return session.buildResult(
-                'Found "${args['text']}" after ${sw.elapsedMilliseconds}ms.',
-              );
-            }
-            await Future<void>.delayed(const Duration(milliseconds: 300));
+        while (sw.elapsed < timeout) {
+          if (await screenContains(connector, q)) {
+            return conn.buildResult(
+              'Found "${args['text']}" after ${sw.elapsedMilliseconds}ms.',
+            );
           }
-          return session.buildResult(
-            'Not found after ${sw.elapsedMilliseconds}ms: "${args['text']}".',
-            expectChange: false,
-          );
-        } catch (e) {
-          return errorResult('wait_for failed: $e');
+          await Future<void>.delayed(const Duration(milliseconds: 300));
         }
-      },
+        return conn.buildResult(
+          'Not found after ${sw.elapsedMilliseconds}ms: "${args['text']}".',
+          expectChange: false,
+        );
+      }),
     )
     ..registerTool(
       'wait_for_not',
@@ -329,29 +314,26 @@ void registerCoreTools(
         },
         required: ['text'],
       ),
-      callback: (args, extra) async {
+      callback: runner.wrap('wait_for_not', (args, conn) async {
+        final connector = conn.connector;
         final q = (args['text'] as String).toLowerCase();
         final timeout = parseTimeout(args, defaultMs: 20000, capMs: 20000);
         final sw = Stopwatch()..start();
-        try {
-          while (sw.elapsed < timeout) {
-            if (!await screenContains(connector, q)) {
-              return session.buildResult(
-                'Gone: "${args['text']}" disappeared after ${sw.elapsedMilliseconds}ms.',
-              );
-            }
-            await Future<void>.delayed(const Duration(milliseconds: 300));
+        while (sw.elapsed < timeout) {
+          if (!await screenContains(connector, q)) {
+            return conn.buildResult(
+              'Gone: "${args['text']}" disappeared after ${sw.elapsedMilliseconds}ms.',
+            );
           }
-          return session.buildResult(
-            'Still present after ${sw.elapsedMilliseconds}ms: "${args['text']}". '
-            'If it is a loading/generation state, call wait_for_not again to '
-            'keep waiting — do NOT sleep.',
-            expectChange: false,
-          );
-        } catch (e) {
-          return errorResult('wait_for_not failed: $e');
+          await Future<void>.delayed(const Duration(milliseconds: 300));
         }
-      },
+        return conn.buildResult(
+          'Still present after ${sw.elapsedMilliseconds}ms: "${args['text']}". '
+          'If it is a loading/generation state, call wait_for_not again to '
+          'keep waiting — do NOT sleep.',
+          expectChange: false,
+        );
+      }),
     )
     ..registerTool(
       'navigate',
@@ -366,16 +348,13 @@ void registerCoreTools(
         },
         required: ['route'],
       ),
-      callback: (args, extra) async {
-        try {
-          await connector.call(PinocchioExtensions.openDeepLink, {
-            'link': args['route'] as String,
-          });
-          return session.buildResult('Navigated to ${args['route']}.');
-        } catch (e) {
-          return errorResult('navigate failed (route="${args['route']}"): $e');
-        }
-      },
+      callback: runner.wrap('navigate', (args, conn) async {
+        final connector = conn.connector;
+        await connector.call(PinocchioExtensions.openDeepLink, {
+          'link': args['route'] as String,
+        });
+        return conn.buildResult('Navigated to ${args['route']}.');
+      }),
     )
     ..registerTool(
       'back',
@@ -383,14 +362,11 @@ void registerCoreTools(
           'Press the system back button, then return the settled screen.',
       annotations: const ToolAnnotations(title: 'Back'),
       inputSchema: const ToolInputSchema(properties: {}),
-      callback: (args, extra) async {
-        try {
-          await connector.call(PinocchioExtensions.pressBackButton);
-          return session.buildResult('Pressed back.');
-        } catch (e) {
-          return errorResult('back failed: $e');
-        }
-      },
+      callback: runner.wrap('back', (args, conn) async {
+        final connector = conn.connector;
+        await connector.call(PinocchioExtensions.pressBackButton);
+        return conn.buildResult('Pressed back.');
+      }),
     )
     ..registerTool(
       'scroll_to',
@@ -405,27 +381,22 @@ void registerCoreTools(
           'text': JsonSchema.string(description: 'Text to scroll to.'),
         },
       ),
-      callback: (args, extra) async {
-        try {
-          final uid = parseUid(args['uid']);
-          if (uid != null) {
-            final e = await session.resolveUid(uid);
-            await session.semAction(e.id!, 'showOnScreen');
-          } else if (args['key'] != null || args['text'] != null) {
-            await connector.call(
-              PinocchioExtensions.scrollTo,
-              buildMatcher(args),
-            );
-          } else {
-            return errorResult('scroll_to needs uid, key, or text.');
-          }
-          return session.buildResult('Scrolled to ${describeTarget(args)}.');
-        } on StaleUidException catch (e) {
-          return session.staleResult(e.message);
-        } catch (e) {
-          return errorResult('scroll_to failed: $e');
+      callback: runner.wrap('scroll_to', (args, conn) async {
+        final connector = conn.connector;
+        final uid = parseUid(args['uid']);
+        if (uid != null) {
+          final e = await conn.resolveUid(uid);
+          await conn.semAction(e.id!, 'showOnScreen');
+        } else if (args['key'] != null || args['text'] != null) {
+          await connector.call(
+            PinocchioExtensions.scrollTo,
+            buildMatcher(args),
+          );
+        } else {
+          return errorResult('scroll_to needs uid, key, or text.');
         }
-      },
+        return conn.buildResult('Scrolled to ${describeTarget(args)}.');
+      }),
     );
 }
 
