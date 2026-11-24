@@ -6,13 +6,15 @@ import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 import 'package:test/test.dart';
 
-/// A [VmServiceConnector] test double returning scripted snapshot/route/log
-/// data, so the result anatomy can be exercised without a live VM service.
+/// A [VmServiceConnector] test double returning a scripted `pinocchio.snapshot`
+/// response, so the result anatomy can be exercised without a live VM service.
 class _FakeConnector extends VmServiceConnector {
   List<Map<String, dynamic>> tree = [];
-  List<Map<String, dynamic>> elements = [];
   String? route;
-  int logCount = 0;
+  bool framesPaused = false;
+
+  /// The app's log cursor (total lines ever logged).
+  int logCursor = 0;
 
   @override
   Future<Map<String, dynamic>> call(
@@ -20,16 +22,12 @@ class _FakeConnector extends VmServiceConnector {
     Map<String, dynamic> args = const {},
   ]) async {
     switch (extensionName) {
-      case PinocchioExtensions.interactiveElements:
-        return {'elements': elements};
-      case PinocchioExtensions.semanticsTree:
-        return {'tree': tree};
-      case PinocchioExtensions.currentRoute:
-        return {'route': route};
-      case PinocchioExtensions.getLogs:
+      case PinocchioExtensions.snapshot:
         return {
-          'count': logCount,
-          'logs': List<String>.filled(logCount, 'log'),
+          'tree': tree,
+          'route': route,
+          'logs': {'cursor': logCursor, 'lines': <String>[]},
+          if (framesPaused) 'framesPaused': true,
         };
       default:
         return {};
@@ -94,41 +92,43 @@ void main() {
     expect(text, contains('* e2 button "Next"')); // new element marked
   });
 
-  test('raises the new-error flag when the log count grows', () async {
+  test('raises the new-error flag when the log cursor advances', () async {
     connector
       ..tree = [node(1, 'Save')]
-      ..logCount = 2;
-    await session.baselineErrors(); // baseline at 2 — not "new"
+      ..logCursor = 2;
 
+    // The first result baselines the cursor — pre-existing logs aren't "new".
     final clean = textOf(await session.buildResult('first'));
     expect(clean, isNot(contains('new app error')));
 
-    connector.logCount = 5; // three new entries
+    connector.logCursor = 5; // three new entries
     final flagged = textOf(await session.buildResult('again'));
     expect(flagged, contains('⚠ 3 new app error(s)'));
+
+    final quiet = textOf(await session.buildResult('third'));
+    expect(quiet, isNot(contains('new app error')));
   });
 
-  test(
-    'falls back to a uid-less snapshot when no semantics tree exists',
-    () async {
-      connector
-        ..tree = []
-        ..elements = [
-          {
-            'type': 'Button',
-            'key': 'k',
-            'text': 'Hello',
-            'bounds': {'x': 0, 'y': 0, 'width': 10, 'height': 10},
-          },
-        ];
+  test('warns when the app draws no frames', () async {
+    connector.tree = [node(1, 'Save')];
+    final visible = textOf(await session.buildResult('first'));
+    expect(visible, isNot(contains('not drawing frames')));
 
-      final text = textOf(
-        await session.buildResult('screen', expectChange: false),
-      );
-      expect(text, contains('uid addressing unavailable'));
-      expect(text, contains('#k'));
-    },
-  );
+    connector.framesPaused = true;
+    final hidden = textOf(await session.buildResult('Tapped #save.'));
+    expect(hidden, contains('⏸ the app is not drawing frames'));
+  });
+
+  test('shows the ValueKey the binding attached to a node', () async {
+    connector.tree = [
+      {...node(1, 'Save'), 'key': 'save_button'},
+    ];
+
+    final text = textOf(
+      await session.buildResult('screen', expectChange: false),
+    );
+    expect(text, contains('e1 button "Save" #save_button'));
+  });
 
   test('nudges toward wait_for_not when a loading affordance is up', () async {
     connector.tree = [
@@ -183,7 +183,6 @@ void main() {
 
       expect(map['action'], 'Tapped #save.');
       expect(map['route'], '/home');
-      expect(map['hasUids'], isTrue);
       final el = (map['elements'] as List).single as Map<String, dynamic>;
       expect(el['uid'], 1);
       expect(el['role'], 'button');

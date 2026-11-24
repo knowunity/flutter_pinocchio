@@ -5,12 +5,11 @@ import 'package:pinocchio_mcp/src/fast/targeting.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:test/test.dart';
 
-/// A connector double that scripts the semantics tree / elements / route and
+/// A connector double that scripts the snapshot (semantics tree + route) and
 /// records the semantics actions and coordinate taps the targeting layer
 /// dispatches.
 class _FakeConnector extends VmServiceConnector {
   List<Map<String, dynamic>> tree = [];
-  List<Map<String, dynamic>> elements = [];
   String? route;
 
   /// node ids whose `semanticsAction` returns a stale Error (triggers recovery).
@@ -28,14 +27,8 @@ class _FakeConnector extends VmServiceConnector {
     Map<String, dynamic> args = const {},
   ]) async {
     switch (extensionName) {
-      case PinocchioExtensions.interactiveElements:
-        return {'elements': elements};
-      case PinocchioExtensions.semanticsTree:
-        return {'tree': tree};
-      case PinocchioExtensions.currentRoute:
-        return {'route': route};
-      case PinocchioExtensions.getLogs:
-        return {'count': 0, 'logs': []};
+      case PinocchioExtensions.snapshot:
+        return {'tree': tree, 'route': route};
       case PinocchioExtensions.semanticsAction:
         final id = int.parse(args['id'] as String);
         semCalls.add((id: id, action: args['action'] as String));
@@ -69,7 +62,7 @@ Entry _btn(
 );
 
 Snapshot _snap(List<Entry> entries, {List<num>? root}) =>
-    Snapshot(entries: entries, route: null, rootRect: root, hasUids: true);
+    Snapshot(entries: entries, route: null, rootRect: root);
 
 Map<String, dynamic> _node(int id, String label) => {
   'id': id,

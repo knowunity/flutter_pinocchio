@@ -187,67 +187,70 @@ void main() {
     });
   });
 
-  group('mergeKeys', () {
-    Map<String, dynamic> flatKey(
-      String key,
-      num x,
-      num y,
-      num w,
-      num h, [
-      String? text,
-    ]) => {
-      'key': key,
-      'type': 'Widget',
-      if (text != null) 'text': text,
-      'bounds': {'x': x, 'y': y, 'width': w, 'height': h},
-    };
-
-    test('attaches a key to the nearest co-located entry', () {
-      final entries = [
-        Entry(id: 1, role: 'button', name: 'Tap', rect: [0, 0, 50, 20]),
-      ];
-      mergeKeys(entries, [flatKey('btnKey', 0, 0, 50, 20)], [0, 0, 400, 800]);
-      expect(entries.single.key, 'btnKey');
-    });
-
-    test('promotes an unmatched small keyed widget to its own entry', () {
-      final entries = <Entry>[];
-      mergeKeys(
-        entries,
-        [flatKey('lonelyKey', 300, 600, 40, 40, 'Hi')],
-        [0, 0, 400, 800],
+  group('collapseOverlapping keys', () {
+    test('keeps a key from either merged node', () {
+      final wrapper = Entry(
+        id: 1,
+        role: 'tappable',
+        name: '',
+        key: 'save',
+        actions: ['tap'],
+        rect: [0, 0, 100, 40],
       );
-      expect(entries, hasLength(1));
-      expect(entries.single.key, 'lonelyKey');
-      expect(entries.single.name, 'Hi');
-    });
-
-    test('drops a full-screen keyed wrapper as noise', () {
-      final entries = <Entry>[];
-      mergeKeys(
-        entries,
-        [flatKey('scaffold', 0, 0, 400, 800)],
-        [0, 0, 400, 800],
+      final inner = Entry(
+        id: 2,
+        role: 'button',
+        name: 'Save',
+        rect: [2, 2, 96, 36],
       );
-      expect(entries, isEmpty);
+      expect(collapseOverlapping([wrapper, inner]).single.key, 'save');
+      expect(collapseOverlapping([inner, wrapper]).single.key, 'save');
     });
   });
 
-  group('flatFallbackSnapshot', () {
-    test('builds uid-less entries from the flat walk', () {
-      final snap = flatFallbackSnapshot([
+  group('parseSnapshot', () {
+    Map<String, dynamic> resp({int? cursor}) => {
+      'route': '/home',
+      'tree': [
         {
-          'type': 'Button',
-          'key': 'k',
-          'text': 'Hello',
-          'bounds': {'x': 0, 'y': 0, 'width': 10, 'height': 10},
+          'id': 0,
+          'role': 'group',
+          'rect': [0, 0, 400, 800],
+          'children': [
+            {
+              'id': 3,
+              'role': 'button',
+              'label': 'Save',
+              'key': 'save_btn',
+              'actions': ['tap'],
+              'rect': [10, 10, 100, 40],
+            },
+          ],
         },
-      ], '/home');
-      expect(snap.hasUids, isFalse);
+      ],
+      if (cursor != null) 'logs': {'cursor': cursor, 'lines': <String>[]},
+    };
+
+    test('builds entries with keys, route, and root rect', () {
+      final snap = parseSnapshot(resp());
       expect(snap.route, '/home');
-      expect(snap.entries.single.id, isNull);
-      expect(snap.entries.single.key, 'k');
-      expect(snap.entries.single.role, 'button');
+      expect(snap.rootRect, [0, 0, 400, 800]);
+      final e = snap.entries.single; // the empty root group is noise
+      expect(e.id, 3);
+      expect(e.key, 'save_btn');
+      expect(e.line(), 'e3 button "Save" #save_btn @60,30');
+    });
+
+    test('counts log lines since the given cursor', () {
+      expect(parseSnapshot(resp(cursor: 7), logsSince: 4).newLogCount, 3);
+      expect(parseSnapshot(resp(cursor: 7), logsSince: 4).logCursor, 7);
+    });
+
+    test('reports no new logs when baselining or without a collector', () {
+      expect(parseSnapshot(resp(cursor: 7)).newLogCount, 0);
+      final none = parseSnapshot(resp(), logsSince: 4);
+      expect(none.newLogCount, 0);
+      expect(none.logCursor, isNull);
     });
   });
 }

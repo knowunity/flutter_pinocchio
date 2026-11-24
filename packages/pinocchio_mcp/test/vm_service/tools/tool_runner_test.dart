@@ -6,7 +6,7 @@ import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:test/test.dart';
 
-/// Connector double serving a scripted semantics tree, so the stale-uid path
+/// Connector double serving a scripted snapshot tree, so the stale-uid path
 /// can capture a fresh snapshot without a live VM service.
 class _FakeConnector extends VmServiceConnector {
   List<Map<String, dynamic>> tree = [];
@@ -16,10 +16,7 @@ class _FakeConnector extends VmServiceConnector {
     String extensionName, [
     Map<String, dynamic> args = const {},
   ]) async => switch (extensionName) {
-    PinocchioExtensions.interactiveElements => {
-      'elements': <Map<String, dynamic>>[],
-    },
-    PinocchioExtensions.semanticsTree => {'tree': tree},
+    PinocchioExtensions.snapshot => {'tree': tree},
     _ => {},
   };
 }

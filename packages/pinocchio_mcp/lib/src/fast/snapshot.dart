@@ -89,20 +89,32 @@ class Entry {
   };
 }
 
-/// A settled screen: the deduped element list plus the current route and
-/// whether semantic uids were available (false → flat-fallback, no uids).
+/// A settled screen: the deduped element list, the current route, and how
+/// many log lines the app added since the cursor the capture was asked for.
 class Snapshot {
   Snapshot({
     required this.entries,
     this.route,
     this.rootRect,
-    required this.hasUids,
+    this.logCursor,
+    this.newLogCount = 0,
+    this.framesPaused = false,
   });
 
   final List<Entry> entries;
   final String? route;
   final List<num>? rootRect;
-  final bool hasUids;
+
+  /// The app's log cursor at capture time; pass it as `logsSince` next time.
+  /// Null when the app has no log collector configured.
+  final int? logCursor;
+
+  /// Log lines added since the `logsSince` cursor (0 when none was given).
+  final int newLogCount;
+
+  /// The app draws no frames (window hidden or app in the background), so
+  /// the screen won't change until it is visible again.
+  final bool framesPaused;
 
   Set<String> get fingerprints => entries.map((e) => e.fingerprint).toSet();
 
@@ -122,38 +134,35 @@ String sanitizeName(String raw) {
   return s;
 }
 
-/// Captures a unified snapshot: the semantics tree (uids, roles, names, states)
-/// merged with the flat widget walk (ValueKeys), deduped to one line per real
-/// element.
-///
-/// The semantics/route extensions (`pinocchio.semanticsTree`,
-/// `pinocchio.currentRoute`) are provided by the binding from Phase 3 onward;
-/// until then this degrades to a flat, uid-less fallback snapshot.
-Future<Snapshot> captureSnapshot(VmServiceConnector c) async {
-  final flat = await awaitSettled(() async {
-    final resp = await c.call(PinocchioExtensions.interactiveElements);
-    return ((resp['elements'] as List?) ?? const [])
-        .cast<Map<String, dynamic>>();
-  });
+/// Captures a settled snapshot with one `pinocchio.snapshot` call per settle
+/// poll: the semantics tree (uids, roles, names, states, ValueKeys attached by
+/// the binding) deduped to one line per real element, plus the route and the
+/// count of log lines added since [logsSince].
+Future<Snapshot> captureSnapshot(VmServiceConnector c, {int? logsSince}) async {
+  final sw = Stopwatch()..start();
+  var polls = 0;
+  final resp = await awaitSettled<Map<String, dynamic>>(() {
+    polls++;
+    return c.call(PinocchioExtensions.snapshot, {
+      if (logsSince != null) 'logsSince': '$logsSince',
+    });
+  }, hash: (r) => treeHash((r['tree'] as List?) ?? const []));
+  _log.fine('snapshot settled in ${sw.elapsedMilliseconds}ms ($polls polls)');
+  return parseSnapshot(resp, logsSince: logsSince);
+}
 
-  List<dynamic> tree = const [];
-  try {
-    final resp = await c.call(PinocchioExtensions.semanticsTree);
-    tree = (resp['tree'] as List?) ?? const [];
-  } catch (e) {
-    _log.fine('semanticsTree unavailable: $e');
-  }
+/// Builds a [Snapshot] from one `pinocchio.snapshot` response.
+Snapshot parseSnapshot(Map<String, dynamic> resp, {int? logsSince}) {
+  final tree = (resp['tree'] as List?) ?? const [];
+  final route = resp['route'] as String?;
+  final logCursor = (resp['logs'] as Map?)?['cursor'] as int?;
+  final newLogCount = logsSince != null && logCursor != null
+      ? (logCursor - logsSince).clamp(0, logCursor)
+      : 0;
 
-  String? route;
-  try {
-    final resp = await c.call(PinocchioExtensions.currentRoute);
-    route = resp['route'] as String?;
-  } catch (_) {}
-
-  if (tree.isEmpty) return flatFallbackSnapshot(flat, route);
-
-  final rootRect = ((tree.first as Map<String, dynamic>)['rect'] as List?)
-      ?.cast<num>();
+  final rootRect = tree.isEmpty
+      ? null
+      : ((tree.first as Map<String, dynamic>)['rect'] as List?)?.cast<num>();
   final entries = <Entry>[];
 
   void walk(Map<String, dynamic> n) {
@@ -171,6 +180,7 @@ Future<Snapshot> captureSnapshot(VmServiceConnector c) async {
           role: role,
           name: sanitizeName(label),
           value: sanitizeName(value),
+          key: n['key'] as String?,
           identifier: n['identifier'] as String?,
           states: ((n['state'] as List?) ?? const []).cast<String>(),
           actions: actions,
@@ -187,13 +197,13 @@ Future<Snapshot> captureSnapshot(VmServiceConnector c) async {
     walk(n as Map<String, dynamic>);
   }
 
-  final merged = collapseOverlapping(entries);
-  mergeKeys(merged, flat, rootRect);
   return Snapshot(
-    entries: merged,
+    entries: collapseOverlapping(entries),
     route: route,
     rootRect: rootRect,
-    hasUids: true,
+    logCursor: logCursor,
+    newLogCount: newLogCount,
+    framesPaused: resp['framesPaused'] == true,
   );
 }
 
@@ -222,6 +232,7 @@ List<Entry> collapseOverlapping(List<Entry> raw) {
     if (e.name.length > home.name.length) home.name = e.name;
     if (e.value.isNotEmpty && home.value.isEmpty) home.value = e.value;
     home.identifier ??= e.identifier;
+    home.key ??= e.key;
     if (e.actions.contains('tap') && !home.actions.contains('tap')) {
       home.id = e.id ?? home.id;
     }
@@ -235,77 +246,4 @@ List<Entry> collapseOverlapping(List<Entry> raw) {
     if (e.area < home.area) home.rect = e.rect;
   }
   return out;
-}
-
-/// Attaches ValueKeys from the widget walk to the semantic entry at the same
-/// position. Unmatched keys on reasonably-sized widgets become fallback entries
-/// (full-screen keyed wrappers like scaffolds/initializers are noise — skipped).
-void mergeKeys(
-  List<Entry> entries,
-  List<Map<String, dynamic>> flat,
-  List<num>? rootRect,
-) {
-  final rootArea = rootRect != null
-      ? rootRect[2] * rootRect[3]
-      : double.maxFinite;
-  for (final f in flat) {
-    final key = f['key'];
-    if (key == null) continue;
-    if (f['bounds'] case final Map<String, dynamic> b) {
-      final w = b['width'] as num, h = b['height'] as num;
-      final cx = (b['x'] as num) + w / 2, cy = (b['y'] as num) + h / 2;
-      Entry? best;
-      num bestDist = 13;
-      for (final e in entries) {
-        final d = (e.cx - cx).abs() + (e.cy - cy).abs();
-        if (d < bestDist) {
-          bestDist = d;
-          best = e;
-        }
-      }
-      if (best != null) {
-        best.key ??= key.toString();
-      } else if (w * h < rootArea * 0.6) {
-        entries.add(
-          Entry(
-            id: null,
-            role: (f['type'] as String? ?? 'widget').toLowerCase(),
-            name: sanitizeName(f['text'] as String? ?? ''),
-            key: key.toString(),
-            rect: [b['x'] as num, b['y'] as num, w, h],
-          ),
-        );
-      }
-    }
-  }
-}
-
-/// Builds a uid-less snapshot directly from the flat widget walk, used when the
-/// semantics tree is unavailable (app build lacks the semantics extension).
-Snapshot flatFallbackSnapshot(List<Map<String, dynamic>> flat, String? route) {
-  final entries = <Entry>[];
-  for (final f in flat) {
-    if (f['bounds'] case final Map<String, dynamic> b) {
-      entries.add(
-        Entry(
-          id: null,
-          role: (f['type'] as String? ?? 'widget').toLowerCase(),
-          name: sanitizeName(f['text'] as String? ?? ''),
-          key: f['key']?.toString(),
-          rect: [
-            b['x'] as num,
-            b['y'] as num,
-            b['width'] as num,
-            b['height'] as num,
-          ],
-        ),
-      );
-    }
-  }
-  return Snapshot(
-    entries: entries,
-    route: route,
-    rootRect: null,
-    hasUids: false,
-  );
 }

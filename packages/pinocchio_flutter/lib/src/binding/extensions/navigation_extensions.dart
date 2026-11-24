@@ -3,25 +3,14 @@ import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 
-/// Registers the navigation `pinocchio.*` extensions, both driven by
-/// app-supplied [PinocchioConfiguration] hooks so the binding stays
-/// router-agnostic (no `go_router`/Riverpod dependency):
+/// Registers `pinocchio.openDeepLink`, which navigates to a deep link / route
+/// through the app-supplied [PinocchioConfiguration.openDeepLink] hook, so the
+/// binding stays router-agnostic (no `go_router`/Riverpod dependency).
 ///
-/// - `pinocchio.currentRoute` — the current route/location (snapshot header).
-/// - `pinocchio.openDeepLink` — navigates to a deep link / route.
-void registerNavigationExtensions({
+/// The current route is reported by `pinocchio.snapshot`.
+void registerOpenDeepLinkExtension({
   required PinocchioConfiguration configuration,
 }) {
-  registerInternalPinocchioExtension(
-    name: PinocchioExtensionNames.currentRoute,
-    callback: (params) async {
-      // Null when no resolver is configured — the server omits the route line.
-      return PinocchioExtensionResult.success({
-        'route': configuration.currentRoute?.call(),
-      });
-    },
-  );
-
   registerInternalPinocchioExtension(
     name: PinocchioExtensionNames.openDeepLink,
     callback: (params) async {

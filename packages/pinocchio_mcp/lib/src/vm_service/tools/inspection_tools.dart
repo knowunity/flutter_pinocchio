@@ -51,7 +51,7 @@ void registerInspectionTools(McpServer server, ToolRunner runner) {
         final count = response['count'] as int;
         // Keep the new-error baseline in sync so a manual log read does not
         // make the next action's `⚠` flag re-report these same entries.
-        conn.lastLogCount = count;
+        conn.lastLogCursor = (response['cursor'] as int?) ?? conn.lastLogCursor;
 
         if (count == 0) return textResult('No logs collected');
 

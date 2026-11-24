@@ -23,10 +23,9 @@ class _FakeConnector extends VmServiceConnector {
     Map<String, dynamic> args = const {},
   ]) async {
     switch (extensionName) {
-      case PinocchioExtensions.interactiveElements:
-        return {'elements': <Map<String, dynamic>>[]};
-      case PinocchioExtensions.semanticsTree:
+      case PinocchioExtensions.snapshot:
         return {
+          'route': route,
           'tree': [
             {
               'id': 1,
@@ -37,10 +36,6 @@ class _FakeConnector extends VmServiceConnector {
             },
           ],
         };
-      case PinocchioExtensions.currentRoute:
-        return {'route': route};
-      case PinocchioExtensions.getLogs:
-        return {'count': 0, 'logs': []};
       case PinocchioExtensions.takeScreenshots:
         screenshotCalls++;
         if (screenshotError != null) throw screenshotError!;

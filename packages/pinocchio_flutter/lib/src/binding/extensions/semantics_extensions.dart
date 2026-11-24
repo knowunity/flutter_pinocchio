@@ -1,41 +1,73 @@
 // Semantics flag reads use the deprecated-but-functional hasFlag API; the
 // replacement (SemanticsFlags + Tristate) isn't publicly exported in this SDK.
 // ignore_for_file: deprecated_member_use
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:pinocchio_flutter/src/binding/pinocchio_configuration.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
+import 'package:pinocchio_flutter/src/services/log_store.dart';
+import 'package:pinocchio_flutter/src/services/semantics_keys.dart';
 
 /// Held for the session so semantics stay generated across calls (re-enabling +
-/// pumping a frame on every call would be slow). Shared by `semanticsTree` and
+/// pumping a frame on every call would be slow). Shared by `snapshot` and
 /// `semanticsAction`.
 SemanticsHandle? _semanticsHandle;
 
+/// Most log lines returned by one `pinocchio.snapshot` call. The server only
+/// needs the count (which comes from the cursor); the lines are a bounded
+/// preview, since settle polls the snapshot several times per action.
+const _maxSnapshotLogLines = 50;
+
 /// Registers the semantics `pinocchio.*` extensions on the binding:
 ///
-/// - `pinocchio.semanticsTree` — the accessibility model (roles, labels,
-///   values, states, actions, hierarchy) as a richer "what is on screen"
-///   description than the flat interactive-element list.
+/// - `pinocchio.snapshot` — everything the server needs to render one action
+///   result, in one call: the semantics tree (roles, labels, values, states,
+///   actions, hierarchy) with `ValueKey`s attached to their nodes, the current
+///   route, and the log lines added since the `logsSince` cursor.
 /// - `pinocchio.semanticsAction` — dispatches a [SemanticsAction] on a node by
-///   id (ids come from `semanticsTree` snapshots), powering uid-first taps.
+///   id (ids come from `snapshot` trees), powering uid-first taps.
 ///
 /// These are pure-Flutter (no app dependencies), so they live in the binding.
-void registerSemanticsExtensions() {
-  // Returns the SEMANTICS tree. Force-enables semantics and waits a frame so
-  // the tree is built before reading it.
+void registerSemanticsExtensions({
+  required PinocchioConfiguration configuration,
+  required LogStore? Function() logStoreProvider,
+}) {
   registerInternalPinocchioExtension(
-    name: PinocchioExtensionNames.semanticsTree,
+    name: PinocchioExtensionNames.snapshot,
     callback: (params) async {
+      final logsSince = params['logsSince'];
+      final since = logsSince == null ? null : int.tryParse(logsSince);
+      if (logsSince != null && since == null) {
+        return const PinocchioExtensionResult.invalidParams(
+          'logsSince must be an int',
+        );
+      }
+
       await ensureSemanticsFrame();
-      final dpr = WidgetsBinding
-          .instance
-          .platformDispatcher
-          .views
-          .first
-          .devicePixelRatio;
+      final binding = WidgetsBinding.instance;
+      final dpr = binding.platformDispatcher.views.first.devicePixelRatio;
+      final logStore = logStoreProvider();
       return PinocchioExtensionResult.success({
-        'tree': describeCurrentSemanticsTree(dpr: dpr),
+        'tree': describeCurrentSemanticsTree(
+          dpr: dpr,
+          keys: collectSemanticsKeys(binding.rootElement),
+        ),
+        // Null when no resolver is configured — the server omits the route.
+        'route': configuration.currentRoute?.call(),
+        // The engine sends no frames while the app is hidden/backgrounded, so
+        // the UI (and this tree) won't change until it is visible again.
+        if (!binding.framesEnabled) 'framesPaused': true,
+        if (logStore != null)
+          'logs': {
+            'cursor': logStore.cursor,
+            // No cursor yet → the caller is baselining; send no backlog.
+            'lines': since == null
+                ? const <String>[]
+                : logStore.since(since, limit: _maxSnapshotLogLines),
+          },
       });
     },
   );
@@ -43,25 +75,47 @@ void registerSemanticsExtensions() {
   _registerSemanticsAction();
 }
 
-/// Force-enables semantics (held for the session via [_semanticsHandle]) and
-/// awaits a frame so the tree is built before it is read. Shared by
-/// `pinocchio.semanticsTree` and `pinocchio.layoutHealth`.
+/// Upper bound on waiting for a frame before reading the semantics tree.
+/// Normally a frame lands within a few ms; the cap keeps a stalled engine
+/// from hanging the extension call.
+const _frameTimeout = Duration(seconds: 1);
+
+/// Makes sure the semantics tree is built and current before it is read.
+/// Shared by `pinocchio.snapshot` and `pinocchio.layoutHealth`.
+///
+/// Enables semantics (held for the session via [_semanticsHandle]) and forces
+/// one frame if no tree exists yet. After that it only waits when a frame is
+/// already pending (e.g. right after a tap); otherwise the tree already
+/// reflects the last frame. It never requests a frame of its own then:
+/// while the window is hidden or occluded the engine produces none, and the
+/// wait would hang. `pinocchio.snapshot` reports that state as `framesPaused`.
 Future<void> ensureSemanticsFrame() async {
   final binding = WidgetsBinding.instance;
   _semanticsHandle ??= binding.ensureSemantics();
-  binding.ensureVisualUpdate();
-  await binding.endOfFrame;
+  final hasTree =
+      binding.pipelineOwner.semanticsOwner?.rootSemanticsNode != null;
+  if (!hasTree) {
+    binding.scheduleForcedFrame();
+  } else if (!binding.hasScheduledFrame &&
+      binding.schedulerPhase == SchedulerPhase.idle) {
+    return;
+  }
+  await binding.endOfFrame.timeout(_frameTimeout, onTimeout: () {});
 }
 
 /// Describes the current semantics tree as the list of node maps the server
-/// consumes (`id`, `role`, `label`, `rect`, `actions`, `children`, …) — the
-/// same shape `pinocchio.semanticsTree` emits. Returns empty when no semantics
-/// are generated. Callers must have run [ensureSemanticsFrame] first.
+/// consumes (`id`, `role`, `label`, `key`, `rect`, `actions`, `children`, …)
+/// — the shape `pinocchio.snapshot` emits. Returns empty when no semantics are
+/// generated. Callers must have run [ensureSemanticsFrame] first.
 ///
 /// [dpr] pre-scales rects to logical points (the root semantics transform maps
-/// to physical pixels). Shared with `pinocchio.layoutHealth` for uid tagging
-/// and off-screen detection.
-List<Map<String, dynamic>> describeCurrentSemanticsTree({double dpr = 1.0}) {
+/// to physical pixels). [keys] maps node ids to `ValueKey`s (see
+/// [collectSemanticsKeys]). Shared with `pinocchio.layoutHealth` for uid
+/// tagging and off-screen detection.
+List<Map<String, dynamic>> describeCurrentSemanticsTree({
+  double dpr = 1.0,
+  Map<int, String> keys = const {},
+}) {
   final root =
       WidgetsBinding.instance.pipelineOwner.semanticsOwner?.rootSemanticsNode;
   if (root == null) return const [];
@@ -69,6 +123,7 @@ List<Map<String, dynamic>> describeCurrentSemanticsTree({double dpr = 1.0}) {
     _describeSemanticsNode(
       root,
       Matrix4.identity()..scale(1.0 / dpr, 1.0 / dpr),
+      keys,
     ),
   ];
 }
@@ -149,16 +204,18 @@ void _registerSemanticsAction() {
 /// Describes a semantics subtree as the JSON map shape the server consumes.
 ///
 /// Exposed for testing the role/state/action/rect mapping without a live VM
-/// service (the `pinocchio.semanticsTree` extension can only be invoked over
-/// the VM service). [dpr] mirrors the device-pixel-ratio pre-scale the
-/// extension applies so emitted rects are logical points.
+/// service (the `pinocchio.snapshot` extension can only be invoked over the
+/// VM service). [dpr] mirrors the device-pixel-ratio pre-scale the extension
+/// applies so emitted rects are logical points.
 @visibleForTesting
 Map<String, dynamic> describeSemanticsNodeForTest(
   SemanticsNode node, {
   double dpr = 1.0,
+  Map<int, String> keys = const {},
 }) => _describeSemanticsNode(
   node,
   Matrix4.identity()..scale(1.0 / dpr, 1.0 / dpr),
+  keys,
 );
 
 SemanticsNode? _findSemanticsNode(SemanticsNode node, int id) {
@@ -174,6 +231,7 @@ SemanticsNode? _findSemanticsNode(SemanticsNode node, int id) {
 Map<String, dynamic> _describeSemanticsNode(
   SemanticsNode node,
   Matrix4 inherited,
+  Map<int, String> keys,
 ) {
   final transform = node.transform == null
       ? inherited
@@ -182,7 +240,7 @@ Map<String, dynamic> _describeSemanticsNode(
 
   final children = <Map<String, dynamic>>[];
   node.visitChildren((child) {
-    children.add(_describeSemanticsNode(child, transform));
+    children.add(_describeSemanticsNode(child, transform, keys));
     return true;
   });
 
@@ -199,6 +257,7 @@ Map<String, dynamic> _describeSemanticsNode(
     // (a bug)". Kept off the `state` list so the snapshot grammar is unchanged.
     if (data.hasFlag(SemanticsFlag.isHidden)) 'hidden': true,
     if (data.identifier.isNotEmpty) 'identifier': data.identifier,
+    if (keys[node.id] case final key?) 'key': key,
     if (data.label.isNotEmpty) 'label': data.label,
     if (data.value.isNotEmpty) 'value': data.value,
     if (data.hint.isNotEmpty) 'hint': data.hint,

@@ -10,7 +10,6 @@ abstract final class PinocchioExtensions {
 
   static const getVersion = 'pinocchio.getVersion';
   static const listExtensions = 'pinocchio.listExtensions';
-  static const interactiveElements = 'pinocchio.interactiveElements';
   static const getLogs = 'pinocchio.getLogs';
   static const tap = 'pinocchio.tap';
   static const doubleTap = 'pinocchio.doubleTap';
@@ -20,9 +19,8 @@ abstract final class PinocchioExtensions {
   static const scrollTo = 'pinocchio.scrollTo';
   static const enterText = 'pinocchio.enterText';
   static const pressBackButton = 'pinocchio.pressBackButton';
-  static const currentRoute = 'pinocchio.currentRoute';
   static const openDeepLink = 'pinocchio.openDeepLink';
-  static const semanticsTree = 'pinocchio.semanticsTree';
+  static const snapshot = 'pinocchio.snapshot';
   static const semanticsAction = 'pinocchio.semanticsAction';
   static const layoutHealth = 'pinocchio.layoutHealth';
   static const takeScreenshots = 'pinocchio.takeScreenshots';
@@ -33,7 +31,6 @@ abstract final class PinocchioExtensions {
   static const all = [
     getVersion,
     listExtensions,
-    interactiveElements,
     getLogs,
     tap,
     doubleTap,
@@ -43,9 +40,8 @@ abstract final class PinocchioExtensions {
     scrollTo,
     enterText,
     pressBackButton,
-    currentRoute,
     openDeepLink,
-    semanticsTree,
+    snapshot,
     semanticsAction,
     layoutHealth,
     takeScreenshots,

@@ -116,11 +116,11 @@ final class VmServiceContext {
               );
             }
 
-            // Fresh connection: clear any prior snapshot and baseline the
-            // error counter so pre-existing logs are not flagged as new, then
-            // return the initial screen so the agent starts with a snapshot.
+            // Fresh connection: clear any prior snapshot, then return the
+            // initial screen so the agent starts with a snapshot. That first
+            // result also baselines the log cursor, so pre-existing logs are
+            // not flagged as new.
             _session.reset();
-            await _session.baselineErrors();
             _session.archive?.startSession(uri);
             return _session.buildResult(
               'Connected to app at $uri.',

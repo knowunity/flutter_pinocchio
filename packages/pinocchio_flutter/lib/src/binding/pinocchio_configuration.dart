@@ -9,17 +9,11 @@ import 'package:pinocchio_flutter/src/services/log_collector.dart';
 /// Standard Flutter widgets (TextField, Button, Text, etc.) are supported by
 /// default.
 ///
-/// Explicit `Semantics(label: ...)` / `Semantics(value: ...)` annotations are
-/// surfaced in `get_interactive_elements` as a discovery-only fallback (see
-/// `ElementTreeFinder` for the implementation). They are intentionally NOT
-/// consulted by [extractTextFromWidget], which is the matcher path used by
-/// `tap`/`scroll_to`/`enter_text` — otherwise a `Semantics(label: 'Save',
-/// child: ElevatedButton(...))` wrapper would shadow the inner button and
-/// redirect interactions to the wrapper node.
+/// What the agent sees on screen comes from the semantics tree, so custom
+/// widgets only need correct semantics (which Material/Cupertino widgets and
+/// explicit `Semantics(...)` annotations already provide) to show up.
 class PinocchioConfiguration {
   const PinocchioConfiguration({
-    this.isInteractiveWidget,
-    this.shouldStopTraversal,
     this.extractText,
     this.maxScreenshotSize = const Size(2000, 2000),
     this.logCollector,
@@ -27,29 +21,11 @@ class PinocchioConfiguration {
     this.openDeepLink,
   });
 
-  /// Determines if an app-specific widget type is interactive.
-  ///
-  /// This is called only after checking built-in Flutter widgets.
-  /// Return true for custom widgets that should be included
-  /// in the interactive elements tree (e.g., custom buttons, text fields).
-  final bool Function(Type type)? isInteractiveWidget;
-
-  /// Determines if traversal should stop at an app-specific widget type.
-  ///
-  /// This is called only after checking built-in Flutter widgets.
-  /// Return true for custom widgets that should stop tree traversal.
-  final bool Function(Type type)? shouldStopTraversal;
-
   /// Extracts text content from an app-specific widget instance.
   ///
-  /// This callback serves two purposes:
-  /// 1. **Element discovery**: Widgets with extractable text are included in
-  ///    the interactive elements tree returned by `get_interactive_elements`,
-  ///    even if they are not explicitly interactive. The extracted text is
-  ///    exposed in the element's `text` field.
-  /// 2. **Text-based matching**: The `tap`, `scroll_to`, and other interaction
-  ///    tools can match elements by their text content using the `text`
-  ///    parameter.
+  /// Used for text-based matching: the `tap`, `scroll_to`, and other
+  /// interaction tools can match elements by their text content using the
+  /// `text` parameter.
   ///
   /// This callback is called only after checking built-in Flutter widgets
   /// (Text, RichText, EditableText, TextField, TextFormField).
@@ -94,7 +70,7 @@ class PinocchioConfiguration {
   final LogCollector? logCollector;
 
   /// Resolves the app's current route/location, powering
-  /// `pinocchio.currentRoute` (shown as the `route:` line in snapshots).
+  /// the `route:` line in snapshots (reported by `pinocchio.snapshot`).
   ///
   /// App-specific because route state lives in the app's router (e.g. GoRouter).
   /// A typical implementation walks the element tree to the `Navigator` and
@@ -126,23 +102,6 @@ class PinocchioConfiguration {
   /// ```
   final FutureOr<void> Function(String link, {bool reset})? openDeepLink;
 
-  /// Checks if a widget type is interactive (built-in + custom).
-  bool isInteractiveWidgetType(Type type) {
-    return _isBuiltInInteractiveWidget(type) ||
-        (isInteractiveWidget?.call(type) ?? false);
-  }
-
-  /// Returns whether traversal should stop at the given widget type.
-  bool shouldStopAtType(Type type) {
-    if (_isBuiltInStopWidget(type)) {
-      return true;
-    } else if (shouldStopTraversal != null) {
-      return shouldStopTraversal!(type);
-    } else {
-      return false;
-    }
-  }
-
   /// Extracts text from a widget (built-in + custom).
   String? extractTextFromWidget(Element element) {
     final builtInText = _extractBuiltInText(element.widget);
@@ -150,35 +109,6 @@ class PinocchioConfiguration {
   }
 
   // Built-in Flutter widget support
-
-  static bool _isBuiltInInteractiveWidget(Type type) {
-    return type == Checkbox ||
-        type == CheckboxListTile ||
-        type == DropdownButton ||
-        type == DropdownButtonFormField ||
-        type == ElevatedButton ||
-        type == FilledButton ||
-        type == FloatingActionButton ||
-        type == GestureDetector ||
-        type == IconButton ||
-        type == InkWell ||
-        type == OutlinedButton ||
-        type == PopupMenuButton ||
-        type == Radio ||
-        type == RadioListTile ||
-        type == Slider ||
-        type == Switch ||
-        type == SwitchListTile ||
-        type == TextButton ||
-        type == TextField ||
-        type == TextFormField ||
-        type == ButtonStyleButton;
-  }
-
-  static bool _isBuiltInStopWidget(Type type) {
-    return (type != GestureDetector && type != InkWell) &&
-        (_isBuiltInInteractiveWidget(type) || type == Text);
-  }
 
   static String? _extractBuiltInText(Widget widget) {
     if (widget is Text) {

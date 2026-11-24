@@ -12,7 +12,6 @@ import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 import 'package:pinocchio_flutter/src/services/create_screencast_server.dart';
-import 'package:pinocchio_flutter/src/services/element_tree_finder.dart';
 import 'package:pinocchio_flutter/src/services/gesture_dispatcher.dart';
 import 'package:pinocchio_flutter/src/services/layout_error_sink.dart';
 import 'package:pinocchio_flutter/src/services/log_store.dart';
@@ -48,7 +47,6 @@ class PinocchioBinding extends WidgetsFlutterBinding {
   final PinocchioConfiguration configuration;
 
   // Service instances
-  late final ElementTreeFinder _elementTreeFinder;
   late final GestureDispatcher _gestureDispatcher;
   LogStore? _logStore;
   late final ScreenshotService _screenshotService;
@@ -72,7 +70,6 @@ class PinocchioBinding extends WidgetsFlutterBinding {
     _layoutErrorSink.install();
 
     _widgetFinder = WidgetFinder();
-    _elementTreeFinder = ElementTreeFinder(configuration);
     _gestureDispatcher = GestureDispatcher();
     _screenshotService = ScreenshotService(
       maxScreenshotSize: configuration.maxScreenshotSize,
@@ -98,10 +95,7 @@ class PinocchioBinding extends WidgetsFlutterBinding {
   void initServiceExtensions() {
     super.initServiceExtensions();
 
-    registerInfoExtensions(
-      elementTreeFinder: _elementTreeFinder,
-      logStoreProvider: () => _logStore,
-    );
+    registerInfoExtensions(logStoreProvider: () => _logStore);
     registerGestureExtensions(
       gestureDispatcher: _gestureDispatcher,
       widgetFinder: _widgetFinder,
@@ -116,9 +110,12 @@ class PinocchioBinding extends WidgetsFlutterBinding {
       screenshotService: _screenshotService,
       screencastServer: _screencastServer,
     );
-    registerSemanticsExtensions();
+    registerSemanticsExtensions(
+      configuration: configuration,
+      logStoreProvider: () => _logStore,
+    );
     registerLayoutHealthExtension(_layoutErrorSink);
-    registerNavigationExtensions(configuration: configuration);
+    registerOpenDeepLinkExtension(configuration: configuration);
 
     // pressBackButton stays inline because it calls handlePopRoute(), which
     // is an instance method on the binding itself.

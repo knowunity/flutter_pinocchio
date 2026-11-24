@@ -2,7 +2,6 @@ import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
-import 'package:pinocchio_flutter/src/services/element_tree_finder.dart';
 import 'package:pinocchio_flutter/src/services/log_store.dart';
 import 'package:pinocchio_flutter/src/version.g.dart' as v;
 
@@ -28,22 +27,11 @@ from your own logging listener.''';
 /// [logStoreProvider] is read at call time (not capture time) because the
 /// log store can be created lazily when the binding is configured with a
 /// log collector.
-void registerInfoExtensions({
-  required ElementTreeFinder elementTreeFinder,
-  required LogStore? Function() logStoreProvider,
-}) {
+void registerInfoExtensions({required LogStore? Function() logStoreProvider}) {
   registerInternalPinocchioExtension(
     name: PinocchioExtensionNames.getVersion,
     callback: (params) async {
       return PinocchioExtensionResult.success({'version': v.version});
-    },
-  );
-
-  registerInternalPinocchioExtension(
-    name: PinocchioExtensionNames.interactiveElements,
-    callback: (params) async {
-      final elements = elementTreeFinder.findInteractiveElements();
-      return PinocchioExtensionResult.success({'elements': elements});
     },
   );
 
@@ -58,6 +46,7 @@ void registerInfoExtensions({
       return PinocchioExtensionResult.success({
         'logs': logs,
         'count': logs.length,
+        'cursor': logStore.cursor,
       });
     },
   );

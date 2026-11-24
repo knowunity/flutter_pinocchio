@@ -17,8 +17,7 @@ void main() {
         await server.close();
       });
 
-      test(
-          'When a WebSocket client connects and sends an MRNT frame, '
+      test('When a WebSocket client connects and sends an MRNT frame, '
           'Then frames stream emits a SourceFrame', () async {
         final server = await WebSocketFrameServer.bind();
         final ws = await WebSocket.connect('ws://localhost:${server.port}');
@@ -36,8 +35,7 @@ void main() {
         await server.close();
       });
 
-      test(
-          'When multiple frames are sent, '
+      test('When multiple frames are sent, '
           'Then all are emitted in order', () async {
         final server = await WebSocketFrameServer.bind();
         final ws = await WebSocket.connect('ws://localhost:${server.port}');
@@ -54,8 +52,7 @@ void main() {
         await server.close();
       });
 
-      test(
-          'When the WebSocket client disconnects, '
+      test('When the WebSocket client disconnects, '
           'Then the frames stream closes', () async {
         final server = await WebSocketFrameServer.bind();
         final ws = await WebSocket.connect('ws://localhost:${server.port}');
@@ -79,8 +76,7 @@ void main() {
     });
 
     group('Given malformed data', () {
-      test(
-          'When client sends invalid magic bytes, '
+      test('When client sends invalid magic bytes, '
           'Then frames stream emits FormatException and closes', () async {
         final server = await WebSocketFrameServer.bind();
         final ws = await WebSocket.connect('ws://localhost:${server.port}');

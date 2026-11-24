@@ -11,20 +11,14 @@ const settleStableReads = 2;
 /// Hard cap on a single settle — a cosmetic animation loop must not block here.
 const settleTimeout = Duration(milliseconds: 3500);
 
-/// Reads the flat actionable element list once (one settle sample).
-typedef ElementsFetcher = Future<List<Map<String, dynamic>>> Function();
-
-/// Polls [fetch] until the normalized actionable set stops changing for
-/// [stableReads] consecutive reads, or [timeout] elapses; returns the last read.
-///
-/// Settling is defined on the normalized `{type|key|text}` set rather than raw
-/// bounds: bounds jitter during animation, but a cosmetic loop does not change
-/// the set while a real screen change does.
+/// Polls [fetch] until [hash] of its result stops changing for [stableReads]
+/// consecutive reads, or [timeout] elapses; returns the last read.
 ///
 /// The timing knobs are injectable so the debounce can be exercised
 /// deterministically in tests; production callers use the defaults.
-Future<List<Map<String, dynamic>>> awaitSettled(
-  ElementsFetcher fetch, {
+Future<T> awaitSettled<T>(
+  Future<T> Function() fetch, {
+  required String Function(T) hash,
   Duration pollInterval = settlePollInterval,
   int stableReads = settleStableReads,
   Duration timeout = settleTimeout,
@@ -32,29 +26,41 @@ Future<List<Map<String, dynamic>>> awaitSettled(
   final sw = Stopwatch()..start();
   String? lastHash;
   var stable = 0;
-  var last = <Map<String, dynamic>>[];
 
-  while (sw.elapsed < timeout) {
-    last = await fetch();
-    final hash = flatHash(last);
-    if (hash == lastHash) {
+  while (true) {
+    final last = await fetch();
+    final h = hash(last);
+    if (h == lastHash) {
       if (++stable >= stableReads) return last;
     } else {
       stable = 0;
-      lastHash = hash;
+      lastHash = h;
+    }
+    if (sw.elapsed >= timeout) {
+      _log.fine('settle timed out after ${sw.elapsedMilliseconds}ms');
+      return last;
     }
     await Future<void>.delayed(pollInterval);
   }
-  _log.fine('settle timed out after ${sw.elapsedMilliseconds}ms');
-  return last;
 }
 
-/// Order-independent fingerprint of the actionable set used to detect settling.
+/// Order-independent fingerprint of a semantics tree used to detect settling.
 ///
-/// Keyed on `type|key|text` so animation-driven bounds changes do not count as
-/// a change, while genuine appearance/disappearance of elements does.
-String flatHash(List<Map<String, dynamic>> els) {
-  final lines = els.map((e) => '${e['type']}|${e['key']}|${e['text']}').toList()
-    ..sort();
+/// Keyed on `role|key|label` per node so animation-driven rect changes and
+/// streaming values do not count as a change, while elements appearing,
+/// disappearing, or changing label do.
+String treeHash(List<dynamic> tree) {
+  final lines = <String>[];
+  void walk(Map<String, dynamic> n) {
+    lines.add('${n['role']}|${n['key']}|${n['label']}');
+    for (final child in (n['children'] as List?) ?? const []) {
+      walk(child as Map<String, dynamic>);
+    }
+  }
+
+  for (final n in tree) {
+    walk(n as Map<String, dynamic>);
+  }
+  lines.sort();
   return lines.join('\n');
 }

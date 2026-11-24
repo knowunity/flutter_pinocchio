@@ -418,37 +418,27 @@ Duration parseTimeout(
   return Duration(milliseconds: resolved);
 }
 
-/// Whether the screen currently shows [q] (case-insensitive), checked against
-/// the flat actionable list and, when available, the semantics tree (which
-/// also carries labels/identifiers the flat list omits). [q] must already be
+/// Whether the screen currently shows [q] (case-insensitive): some node's
+/// label, value, identifier, or ValueKey contains it. [q] must already be
 /// lower-cased. Powers `wait_for` / `wait_for_not`.
 Future<bool> screenContains(VmServiceConnector connector, String q) async {
-  final resp = await connector.call(PinocchioExtensions.interactiveElements);
-  final els = ((resp['elements'] as List?) ?? const [])
-      .cast<Map<String, dynamic>>();
-  final inFlat = els.any(
-    (e) =>
-        (e['text'] as String? ?? '').toLowerCase().contains(q) ||
-        (e['key'] as String? ?? '').toLowerCase().contains(q),
-  );
-  if (inFlat) return true;
-  try {
-    final tree = await connector.call(PinocchioExtensions.semanticsTree);
-    return _treeContains((tree['tree'] as List?) ?? const [], q);
-  } catch (_) {
-    return false;
-  }
+  final resp = await connector.call(PinocchioExtensions.snapshot);
+  return _treeContains((resp['tree'] as List?) ?? const [], q);
 }
 
-/// Recursively scans a semantics tree for a node whose label/value/identifier
-/// contains [q].
+/// Recursively scans a semantics tree for a node whose label/value/identifier/
+/// key contains [q].
 bool _treeContains(List<dynamic> tree, String q) {
   for (final n in tree) {
     final node = n as Map<String, dynamic>;
     final label = (node['label'] as String? ?? '').toLowerCase();
     final value = (node['value'] as String? ?? '').toLowerCase();
     final identifier = (node['identifier'] as String? ?? '').toLowerCase();
-    if (label.contains(q) || value.contains(q) || identifier.contains(q)) {
+    final key = (node['key'] as String? ?? '').toLowerCase();
+    if (label.contains(q) ||
+        value.contains(q) ||
+        identifier.contains(q) ||
+        key.contains(q)) {
       return true;
     }
     if (_treeContains((node['children'] as List?) ?? const [], q)) return true;

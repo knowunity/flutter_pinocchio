@@ -6,6 +6,13 @@ import 'package:pinocchio_mcp/src/fast/snapshot.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
+/// Warning shown when the app draws no frames, which explains a stale or
+/// unchanged screen better than [_unchangedWarning] can.
+const _framesPausedWarning =
+    '⏸ the app is not drawing frames (window hidden, minimized, or app in the '
+    'background) — this screen may be stale and actions will not show until '
+    'the app is visible again.';
+
 /// Warning appended when an action produced no visible change in the snapshot.
 const _unchangedWarning =
     'Δ: unchanged — the action had no visible effect. Likely causes: the target '
@@ -13,8 +20,8 @@ const _unchangedWarning =
     'covering the app (invisible to this snapshot).';
 
 /// Per-connection state for the "fast" tool surface: the last settled snapshot
-/// (for delta detection and uid/label resolution) and the running app-log
-/// count (for the new-error flag).
+/// (for delta detection and uid/label resolution) and the app's log cursor
+/// (for the new-error flag).
 ///
 /// Replaces the wrapper's top-level mutable globals so the state is owned by the
 /// connection and reset cleanly on (re)connect.
@@ -39,19 +46,16 @@ class FastSession {
   final ScreenshotArchive? archive;
 
   Snapshot? lastSnapshot;
-  int lastLogCount = 0;
+
+  /// The app's log cursor as of the last action result. Null until the first
+  /// result, which baselines it, so logs already present are not reported as
+  /// "new".
+  int? lastLogCursor;
 
   /// Clears all per-connection state. Call on connect/disconnect.
   void reset() {
     lastSnapshot = null;
-    lastLogCount = 0;
-  }
-
-  /// Baselines the error counter against the logs already present, so
-  /// pre-existing entries are not reported as "new" on the first action.
-  Future<void> baselineErrors() async {
-    lastLogCount = 0;
-    await _newErrorCount();
+    lastLogCursor = null;
   }
 
   /// Captures the settled screen and renders the standard action result:
@@ -65,9 +69,10 @@ class FastSession {
     String action, {
     bool expectChange = true,
   }) async {
-    final snap = await captureSnapshot(connector);
+    final snap = await captureSnapshot(connector, logsSince: lastLogCursor);
     final prev = lastSnapshot;
     lastSnapshot = snap;
+    lastLogCursor = snap.logCursor ?? lastLogCursor;
 
     await archive?.capture(connector, action: action, route: snap.route);
 
@@ -82,7 +87,7 @@ class FastSession {
       unchanged = added.isEmpty && removed == 0;
     }
 
-    final newErrors = await _newErrorCount();
+    final newErrors = snap.newLogCount;
     final loading = _loadingEntry(snap);
 
     return jsonMode
@@ -154,6 +159,7 @@ class FastSession {
   }) {
     final sb = StringBuffer()..writeln(action);
     if (snap.route != null) sb.writeln('route: ${snap.route}');
+    if (snap.framesPaused) sb.writeln(_framesPausedWarning);
 
     if (unchanged != null) {
       if (unchanged) {
@@ -182,12 +188,6 @@ class FastSession {
     }
 
     _appendElements(sb, snap, added: added);
-    if (!snap.hasUids) {
-      sb.writeln(
-        '(uid addressing unavailable — app build lacks ${PinocchioExtensions.semanticsTree}; '
-        'use key/text/coordinates)',
-      );
-    }
     return CallToolResult(content: [TextContent(text: sb.toString())]);
   }
 
@@ -206,7 +206,7 @@ class FastSession {
     final map = <String, dynamic>{
       'action': action,
       if (snap.route != null) 'route': snap.route,
-      'hasUids': snap.hasUids,
+      if (snap.framesPaused) 'framesPaused': true,
       if (unchanged != null)
         'delta': unchanged
             ? {'unchanged': true}
@@ -238,21 +238,6 @@ class FastSession {
       if (e.identifier == loadingIdentifier) return e;
     }
     return null;
-  }
-
-  /// Number of app-log entries added since the last check (clamped at 0).
-  /// Silently returns 0 if logs are unavailable — the error flag is advisory.
-  Future<int> _newErrorCount() async {
-    try {
-      final resp = await connector.call(PinocchioExtensions.getLogs);
-      final count =
-          (resp['count'] as int?) ?? ((resp['logs'] as List?)?.length ?? 0);
-      final delta = count - lastLogCount;
-      lastLogCount = count;
-      return delta > 0 ? delta : 0;
-    } catch (_) {
-      return 0;
-    }
   }
 }
 
