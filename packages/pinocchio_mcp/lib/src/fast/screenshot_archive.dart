@@ -8,18 +8,13 @@ import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 ///
 /// The `screenshot` tool is a last resort because returning pixels to the model
 /// is a large payload; writing to disk has no such cost, so this captures every
-/// action out of band. Opt-in via `PINOCCHIO_SCREENSHOT_DIR`; best-effort, so a
-/// failed capture never breaks the action it accompanies.
+/// action out of band. Opt-in via `--screenshot-dir` (or the
+/// `PINOCCHIO_SCREENSHOT_DIR` env var); best-effort, so a failed capture never
+/// breaks the action it accompanies.
 class ScreenshotArchive {
-  /// Roots an archive at [baseDir] directly; prefer [fromEnv] in production.
+  /// Roots an archive at the given directory; each connect opens a session
+  /// folder in it.
   ScreenshotArchive.rootedAt(this._baseDir, this._logger);
-
-  /// Roots an archive at `PINOCCHIO_SCREENSHOT_DIR`, or null when unset (off).
-  static ScreenshotArchive? fromEnv(logging.Logger logger) {
-    final dir = Platform.environment['PINOCCHIO_SCREENSHOT_DIR']?.trim();
-    if (dir == null || dir.isEmpty) return null;
-    return ScreenshotArchive.rootedAt(dir, logger);
-  }
 
   final String _baseDir;
   final logging.Logger _logger;

@@ -2,27 +2,20 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:pinocchio_mcp/src/mcp_server_runner.dart';
+import 'package:pinocchio_mcp/src/server_options.dart';
 import 'package:pinocchio_mcp/src/version.g.dart';
 
 ArgParser buildParser() {
-  return ArgParser()
+  final parser = ArgParser()
     ..addFlag(
       'help',
       abbr: 'h',
       negatable: false,
       help: 'Print this usage information.',
     )
-    ..addFlag('version', negatable: false, help: 'Print the tool version.')
-    ..addOption(
-      'log-level',
-      abbr: 'l',
-      defaultsTo: 'INFO',
-      help: 'Log level (FINEST, FINER, FINE, CONFIG, INFO, WARNING, SEVERE).',
-    )
-    ..addOption(
-      'log-file',
-      help: 'Path to log file. If not set, logs to stderr.',
-    );
+    ..addFlag('version', negatable: false, help: 'Print the tool version.');
+  addServerOptions(parser);
+  return parser;
 }
 
 void printUsage(ArgParser argParser) {
@@ -49,10 +42,7 @@ Future<int> main(List<String> arguments) async {
       return 0;
     }
 
-    final logLevel = (results.option('log-level') ?? 'INFO').toUpperCase();
-    final logFile = results.option('log-file');
-
-    return await runMcpServer(logLevel: logLevel, logFile: logFile);
+    return await runMcpServer(ServerConfig.fromArgs(results));
   } on FormatException catch (e) {
     stderr
       ..writeln(e.message)

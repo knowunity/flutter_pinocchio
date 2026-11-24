@@ -76,10 +76,6 @@ void main() {
     if (root.existsSync()) root.deleteSync(recursive: true);
   });
 
-  test('fromEnv is null when the dir var is unset or blank', () {
-    expect(ScreenshotArchive.fromEnv(logger), isNull);
-  });
-
   test('writes one numbered PNG per action into a session folder', () async {
     final connector = _FakeConnector([_png('a')])..route = '/home';
     final archive = ScreenshotArchive.rootedAt(root.path, logger)

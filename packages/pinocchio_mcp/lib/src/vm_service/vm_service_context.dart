@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:logging/logging.dart' as logging;
 import 'package:pinocchio_mcp/src/fast/screenshot_archive.dart';
 import 'package:pinocchio_mcp/src/fast/session.dart';
@@ -14,23 +12,20 @@ import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
-/// Whether opt-in JSON output mode is enabled via the `PINOCCHIO_JSON` env
-/// flag (truthy: `1` or `true`). Text is the default.
-bool jsonModeFromEnv() {
-  final value = Platform.environment['PINOCCHIO_JSON'];
-  return value == '1' || value == 'true';
-}
-
 /// Context for managing VM service connection and registering MCP tools.
 final class VmServiceContext {
-  VmServiceContext()
+  /// [jsonMode] switches action results to JSON. [screenshotDir], when set,
+  /// turns on the [ScreenshotArchive] rooted there.
+  VmServiceContext({bool jsonMode = false, String? screenshotDir})
     : connector = VmServiceConnector(),
       _logger = logging.Logger('VmServiceContext') {
     _session = FastSession(
       connector,
       _logger,
-      jsonMode: jsonModeFromEnv(),
-      archive: ScreenshotArchive.fromEnv(_logger),
+      jsonMode: jsonMode,
+      archive: screenshotDir == null
+          ? null
+          : ScreenshotArchive.rootedAt(screenshotDir, _logger),
     );
     _runner = ToolRunner(_logger, _session);
   }

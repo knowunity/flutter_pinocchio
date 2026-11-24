@@ -29,11 +29,11 @@ class FastSession {
   final VmServiceConnector connector;
   final logging.Logger logger;
 
-  /// When true, action results are emitted as JSON (opt-in via the
-  /// `PINOCCHIO_JSON` env flag) instead of the default line-grammar text.
+  /// When true, action results are emitted as JSON (opt-in via `--json` or the
+  /// `PINOCCHIO_JSON` env var) instead of the default line-grammar text.
   final bool jsonMode;
 
-  /// When set (opt-in via `PINOCCHIO_SCREENSHOT_DIR`), every settled screen is
+  /// When set (opt-in via `--screenshot-dir`), every settled screen is
   /// also written to disk for later human review — out of band from the result
   /// returned to the agent, so it adds no token cost.
   final ScreenshotArchive? archive;

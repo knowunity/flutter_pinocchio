@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:logging/logging.dart' as logging;
+import 'package:pinocchio_mcp/src/server_options.dart';
 import 'package:pinocchio_mcp/src/version.g.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_context.dart';
 import 'package:mcp_dart/mcp_dart.dart';
@@ -38,13 +39,16 @@ marks an element new since the last action — so you normally do NOT call
 visual/pixel questions the element list cannot answer.
 ''';
 
-/// Runs the Pinocchio MCP server with the given configuration.
+/// Runs the Pinocchio MCP server with the given [config].
 ///
 /// Sets up logging, creates the MCP server with tools, and runs it over stdio.
-Future<int> runMcpServer({required String logLevel, String? logFile}) async {
-  setupLogging(logLevel, logFile);
+Future<int> runMcpServer(ServerConfig config) async {
+  setupLogging(config.logLevel, config.logFile);
 
-  final vmService = VmServiceContext();
+  final vmService = VmServiceContext(
+    jsonMode: config.jsonMode,
+    screenshotDir: config.screenshotDir,
+  );
 
   final server = McpServer(
     const Implementation(name: 'pinocchio-mcp', version: version),
