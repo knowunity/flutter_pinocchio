@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pinocchio_flutter/src/binding/extensions/semantics_extensions.dart';
+import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 import 'package:pinocchio_flutter/src/services/layout_error_sink.dart';
@@ -64,7 +65,7 @@ class LayoutIssue {
 /// recomputed). It must be installed by the binding before any frame.
 void registerLayoutHealthExtension(LayoutErrorSink errorSink) {
   registerInternalPinocchioExtension(
-    name: 'pinocchio.layoutHealth',
+    name: PinocchioExtensionNames.layoutHealth,
     callback: (params) async {
       final includeOverlap = params['include_overlap'] == 'true';
       final binding = WidgetsBinding.instance;

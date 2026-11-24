@@ -1,3 +1,4 @@
+import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
@@ -44,14 +45,14 @@ void registerInfoExtensions({
   required LogStore? Function() logStoreProvider,
 }) {
   registerInternalPinocchioExtension(
-    name: 'pinocchio.getVersion',
+    name: PinocchioExtensionNames.getVersion,
     callback: (params) async {
       return PinocchioExtensionResult.success({'version': v.version});
     },
   );
 
   registerInternalPinocchioExtension(
-    name: 'pinocchio.interactiveElements',
+    name: PinocchioExtensionNames.interactiveElements,
     callback: (params) async {
       final elements = elementTreeFinder.findInteractiveElements();
       return PinocchioExtensionResult.success({'elements': elements});
@@ -59,7 +60,7 @@ void registerInfoExtensions({
   );
 
   registerInternalPinocchioExtension(
-    name: 'pinocchio.getLogs',
+    name: PinocchioExtensionNames.getLogs,
     callback: (params) async {
       final logStore = logStoreProvider();
       if (logStore == null) {
@@ -74,7 +75,7 @@ void registerInfoExtensions({
   );
 
   registerInternalPinocchioExtension(
-    name: 'pinocchio.listExtensions',
+    name: PinocchioExtensionNames.listExtensions,
     callback: (params) async {
       return PinocchioExtensionResult.success({
         'extensions': [

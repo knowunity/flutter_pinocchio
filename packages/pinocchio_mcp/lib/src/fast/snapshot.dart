@@ -131,14 +131,14 @@ String sanitizeName(String raw) {
 /// until then this degrades to a flat, uid-less fallback snapshot.
 Future<Snapshot> captureSnapshot(VmServiceConnector c) async {
   final flat = await awaitSettled(() async {
-    final resp = await c.getInteractiveElements();
+    final resp = await c.call(PinocchioExtensions.interactiveElements);
     return ((resp['elements'] as List?) ?? const [])
         .cast<Map<String, dynamic>>();
   });
 
   List<dynamic> tree = const [];
   try {
-    final resp = await c.callCustomExtension('pinocchio.semanticsTree');
+    final resp = await c.call(PinocchioExtensions.semanticsTree);
     tree = (resp['tree'] as List?) ?? const [];
   } catch (e) {
     _log.fine('semanticsTree unavailable: $e');
@@ -146,7 +146,7 @@ Future<Snapshot> captureSnapshot(VmServiceConnector c) async {
 
   String? route;
   try {
-    final resp = await c.callCustomExtension('pinocchio.currentRoute');
+    final resp = await c.call(PinocchioExtensions.currentRoute);
     route = resp['route'] as String?;
   } catch (_) {}
 

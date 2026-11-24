@@ -63,7 +63,10 @@ class DoubleTapCommand extends InstanceCommand {
       usageException('--delay must be a positive integer, got: "$delayStr"');
     }
 
-    final response = await connector.doubleTap(matcher, delayMs: delay);
+    final response = await connector.call(PinocchioExtensions.doubleTap, {
+      ...matcher,
+      'delay': delay,
+    });
     final message =
         response['message'] as String? ?? 'Successfully double tapped';
     stdout.writeln(message);

@@ -61,7 +61,10 @@ void registerInternalPinocchioExtension({
         final responseData = Map<String, Object?>.from(data);
         responseData['type'] = '_extensionType';
         responseData['method'] = method;
-        responseData['status'] = 'Success';
+        // A callback may set its own `status` (e.g. `semanticsAction`
+        // reports expected failures as `status: "Error"` on a successful
+        // RPC); otherwise it defaults to "Success".
+        responseData.putIfAbsent('status', () => 'Success');
         return developer.ServiceExtensionResponse.result(
           json.encode(responseData),
         );

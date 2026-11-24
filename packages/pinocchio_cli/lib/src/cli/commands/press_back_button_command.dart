@@ -21,7 +21,7 @@ class PressBackButtonCommand extends InstanceCommand {
 
   @override
   Future<int> execute(VmServiceConnector connector) async {
-    final response = await connector.pressBackButton();
+    final response = await connector.call(PinocchioExtensions.pressBackButton);
 
     final message = response['message'] as String? ?? 'Back button pressed';
     stdout.writeln(message);

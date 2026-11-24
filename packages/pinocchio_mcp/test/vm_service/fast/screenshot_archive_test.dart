@@ -18,17 +18,14 @@ class _FakeConnector extends VmServiceConnector {
   Object? screenshotError;
 
   @override
-  Future<Map<String, dynamic>> getInteractiveElements() async => {
-    'elements': <Map<String, dynamic>>[],
-  };
-
-  @override
-  Future<Map<String, dynamic>> callCustomExtension(
+  Future<Map<String, dynamic>> call(
     String extensionName, [
     Map<String, dynamic> args = const {},
   ]) async {
     switch (extensionName) {
-      case 'pinocchio.semanticsTree':
+      case PinocchioExtensions.interactiveElements:
+        return {'elements': <Map<String, dynamic>>[]};
+      case PinocchioExtensions.semanticsTree:
         return {
           'tree': [
             {
@@ -40,21 +37,17 @@ class _FakeConnector extends VmServiceConnector {
             },
           ],
         };
-      case 'pinocchio.currentRoute':
+      case PinocchioExtensions.currentRoute:
         return {'route': route};
+      case PinocchioExtensions.getLogs:
+        return {'count': 0, 'logs': []};
+      case PinocchioExtensions.takeScreenshots:
+        screenshotCalls++;
+        if (screenshotError != null) throw screenshotError!;
+        return {'screenshots': frames};
       default:
         return {};
     }
-  }
-
-  @override
-  Future<Map<String, dynamic>> getLogs() async => {'count': 0, 'logs': []};
-
-  @override
-  Future<Map<String, dynamic>> takeScreenshots() async {
-    screenshotCalls++;
-    if (screenshotError != null) throw screenshotError!;
-    return {'screenshots': frames};
   }
 }
 

@@ -12,11 +12,6 @@ const _unchangedWarning =
     'was missed or wrong, the control is disabled, or a native OS dialog is '
     'covering the app (invisible to this snapshot).';
 
-/// Locale-stable `SemanticsProperties.identifier` the app sets on
-/// loading/generation screens. When present in a snapshot the result nudges
-/// the agent to `wait_for_not` instead of letting it busy-wait or sleep.
-const loadingIdentifier = 'loading';
-
 /// Per-connection state for the "fast" tool surface: the last settled snapshot
 /// (for delta detection and uid/label resolution) and the running app-log
 /// count (for the new-error flag).
@@ -189,7 +184,7 @@ class FastSession {
     _appendElements(sb, snap, added: added);
     if (!snap.hasUids) {
       sb.writeln(
-        '(uid addressing unavailable — app build lacks pinocchio.semanticsTree; '
+        '(uid addressing unavailable — app build lacks ${PinocchioExtensions.semanticsTree}; '
         'use key/text/coordinates)',
       );
     }
@@ -249,7 +244,7 @@ class FastSession {
   /// Silently returns 0 if logs are unavailable — the error flag is advisory.
   Future<int> _newErrorCount() async {
     try {
-      final resp = await connector.getLogs();
+      final resp = await connector.call(PinocchioExtensions.getLogs);
       final count =
           (resp['count'] as int?) ?? ((resp['logs'] as List?)?.length ?? 0);
       final delta = count - lastLogCount;

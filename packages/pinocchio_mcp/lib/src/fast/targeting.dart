@@ -1,6 +1,7 @@
 import 'package:pinocchio_mcp/src/fast/session.dart';
 import 'package:pinocchio_mcp/src/fast/snapshot.dart';
 import 'package:pinocchio_mcp/src/formatting.dart';
+import 'package:pinocchio_mcp/src/vm_service/pinocchio_extensions.dart';
 
 /// Raised when a uid no longer resolves to an on-screen element. Tools catch it
 /// and reply with [FastSession.staleResult] (the error plus a fresh snapshot)
@@ -66,7 +67,11 @@ extension FastTargeting on FastSession {
   /// `{status: Error}` results — RPC error details would be swallowed by the
   /// transport).
   Future<void> semAction(int id, String action, [String? text]) async {
-    final resp = await connector.semanticsAction(id, action, text: text);
+    final resp = await connector.call(PinocchioExtensions.semanticsAction, {
+      'id': '$id',
+      'action': action,
+      if (text != null) 'text': text,
+    });
     if (resp['status'] != 'Success') {
       throw StateError(
         (resp['message'] as String?) ??
@@ -112,7 +117,10 @@ extension FastTargeting on FastSession {
         );
       }
     }
-    await connector.tap(buildMatcher({'x': e.cx, 'y': e.cy}));
+    await connector.call(
+      PinocchioExtensions.tap,
+      buildMatcher({'x': e.cx, 'y': e.cy}),
+    );
   }
 
   /// Focuses a text-field entry (semantics tap preferred), ready for typing.

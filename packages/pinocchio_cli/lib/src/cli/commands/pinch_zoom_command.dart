@@ -73,11 +73,11 @@ class PinchZoomCommand extends InstanceCommand {
       );
     }
 
-    final response = await connector.pinchZoom(
-      matcher,
-      scale: scale,
-      startDistance: startDistance,
-    );
+    final response = await connector.call(PinocchioExtensions.pinchZoom, {
+      ...matcher,
+      'scale': scale,
+      'startDistance': startDistance,
+    });
     final message =
         response['message'] as String? ?? 'Successfully pinch zoomed';
     stdout.writeln(message);

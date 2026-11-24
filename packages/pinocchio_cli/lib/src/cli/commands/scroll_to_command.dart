@@ -35,7 +35,10 @@ class ScrollToCommand extends InstanceCommand {
       usageException('At least one matcher required: --key or --text.');
     }
 
-    final response = await connector.scrollToElement(matcher);
+    final response = await connector.call(
+      PinocchioExtensions.scrollTo,
+      matcher,
+    );
     final message =
         response['message'] as String? ?? 'Successfully scrolled to element';
     stdout.writeln(message);

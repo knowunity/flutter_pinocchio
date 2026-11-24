@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:logging/logging.dart' as logging;
 import 'package:vm_service/vm_service.dart';
 import 'package:vm_service/vm_service_io.dart';
+import 'package:pinocchio_mcp/src/vm_service/pinocchio_extensions.dart';
+
+// Callers pass these names to [VmServiceConnector.call].
+export 'package:pinocchio_mcp/src/vm_service/pinocchio_extensions.dart';
 
 /// Exception thrown when an operation is attempted without an active connection.
 class NotConnectedException implements Exception {
@@ -40,8 +44,8 @@ class VmServiceExtensionException implements Exception {
   }
 }
 
-/// Manages connection to a Flutter app's VM service and provides
-/// wrapper methods for custom pinocchio.* extensions.
+/// Manages the connection to a Flutter app's VM service and calls its
+/// `pinocchio.*` extensions via [VmServiceConnector.call].
 class VmServiceConnector {
   VmServiceConnector() : _logger = logging.Logger('VmServiceConnector');
 
@@ -152,21 +156,26 @@ class VmServiceConnector {
     }
   }
 
-  /// Calls a pinocchio VM service extension and handles the response.
+  /// Calls the VM service extension [extensionName] (without the
+  /// [PinocchioExtensions.prefix]) and returns its JSON response.
   ///
-  /// This is an internal method used by the typed wrapper methods
-  /// (e.g., [tap], [getInteractiveElements]).
-  Future<Map<String, dynamic>> _callExtension(
-    String extensionName,
-    Map<String, dynamic> args,
-  ) async {
+  /// For built-in extensions pass a [PinocchioExtensions] constant, e.g.
+  /// `call(PinocchioExtensions.tap, {'key': 'submit'})`. App-supplied names
+  /// should go through [callCustomExtension], which validates them first.
+  ///
+  /// Throws [NotConnectedException] if not connected, or
+  /// [VmServiceExtensionException] if the extension fails or is missing.
+  Future<Map<String, dynamic>> call(
+    String extensionName, [
+    Map<String, dynamic> args = const {},
+  ]) async {
     _ensureConnected();
 
     _logger.fine('Calling extension: $extensionName with args: $args');
 
     try {
       final response = await _service!.callServiceExtension(
-        'ext.flutter.$extensionName',
+        '${PinocchioExtensions.prefix}$extensionName',
         isolateId: _isolateId,
         args: args,
       );
@@ -194,19 +203,11 @@ class VmServiceConnector {
     }
   }
 
-  /// Gets the version of the pinocchio_flutter binding.
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<String> getVersion() async {
-    final response = await _callExtension('pinocchio.getVersion', {});
-    return response['version'] as String;
-  }
-
   /// Calls a custom VM service extension registered by the Flutter app.
   ///
   /// This is an escape hatch for calling app-specific extensions that are
-  /// not part of pinocchio's built-in tools. For pinocchio extensions,
-  /// use the dedicated methods (e.g., [tap], [getInteractiveElements]).
+  /// not part of pinocchio's built-in tools. Unlike [call], it validates
+  /// [extensionName] first, so use it for names that come from the user.
   ///
   /// [extensionName] should not include the `ext.flutter.` prefix as it
   /// is added automatically.
@@ -225,231 +226,14 @@ class VmServiceConnector {
         'must not be empty',
       );
     }
-    if (extensionName.startsWith('ext.flutter.')) {
+    if (extensionName.startsWith(PinocchioExtensions.prefix)) {
       throw ArgumentError.value(
         extensionName,
         'extensionName',
         'must not include the "ext.flutter." prefix, it is added automatically',
       );
     }
-    return _callExtension(extensionName, args);
-  }
-
-  /// Gets the list of custom extensions registered by the Flutter app.
-  ///
-  /// Returns extensions registered via `registerPinocchioExtension` in the
-  /// Flutter app. Each extension includes its name and optional description.
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> listExtensions() {
-    return _callExtension('pinocchio.listExtensions', {});
-  }
-
-  /// Gets the list of interactive elements in the widget tree.
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> getInteractiveElements() {
-    return _callExtension('pinocchio.interactiveElements', {});
-  }
-
-  /// Taps an element matching the given criteria.
-  ///
-  /// [matcher] should contain one of:
-  /// - 'key': matches by `ValueKey<String>`
-  /// - 'text': matches by visible text content
-  /// - 'type': matches by widget type name
-  /// - 'x' and 'y': screen coordinates for tapping at a specific position
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> tap(Map<String, dynamic> matcher) {
-    return _callExtension('pinocchio.tap', matcher);
-  }
-
-  /// Double taps an element matching the given criteria.
-  ///
-  /// [matcher] should contain one of:
-  /// - 'key': matches by `ValueKey<String>`
-  /// - 'text': matches by visible text content
-  /// - 'type': matches by widget type name
-  /// - 'x' and 'y': screen coordinates
-  ///
-  /// [delayMs] is the delay between taps in milliseconds (default: 100).
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> doubleTap(
-    Map<String, dynamic> matcher, {
-    int? delayMs,
-  }) {
-    final args = Map<String, dynamic>.from(matcher);
-    if (delayMs != null) {
-      args['delay'] = delayMs;
-    }
-    return _callExtension('pinocchio.doubleTap', args);
-  }
-
-  /// Long presses an element matching the given criteria.
-  ///
-  /// [matcher] should contain one of:
-  /// - 'key': matches by `ValueKey<String>`
-  /// - 'text': matches by visible text content
-  /// - 'type': matches by widget type name
-  /// - 'x' and 'y': screen coordinates
-  ///
-  /// [durationMs] is the hold duration in milliseconds (default: 600).
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> longPress(
-    Map<String, dynamic> matcher, {
-    int? durationMs,
-  }) {
-    final args = Map<String, dynamic>.from(matcher);
-    if (durationMs != null) {
-      args['duration'] = durationMs;
-    }
-    return _callExtension('pinocchio.longPress', args);
-  }
-
-  /// Enters text into a text field matching the given criteria.
-  ///
-  /// [matcher] should contain either 'key' or 'text' field.
-  /// [input] is the text to enter.
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> enterText(
-    Map<String, dynamic> matcher,
-    String input,
-  ) {
-    final args = Map<String, dynamic>.from(matcher)..['input'] = input;
-    return _callExtension('pinocchio.enterText', args);
-  }
-
-  /// Simulates a swipe gesture.
-  ///
-  /// Supports two modes:
-  /// - Coordinate-based: [args] should contain 'startX', 'startY', 'endX', 'endY'
-  /// - Element-based: [args] should contain a matcher ('key' or 'text'),
-  ///   'direction' ('left', 'right', 'up', 'down'), and optional 'distance'
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> swipe(Map<String, dynamic> args) {
-    return _callExtension('pinocchio.swipe', args);
-  }
-
-  /// Simulates a pinch zoom gesture on an element matching the given criteria.
-  ///
-  /// [matcher] should contain a matching field (key, text, type, or x/y).
-  /// [scale] controls zoom: > 1.0 zooms in, < 1.0 zooms out.
-  /// [startDistance] is the initial finger distance in pixels.
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> pinchZoom(
-    Map<String, dynamic> matcher, {
-    required double scale,
-    double? startDistance,
-  }) {
-    final args = Map<String, dynamic>.from(matcher);
-    args['scale'] = scale;
-    if (startDistance != null) {
-      args['startDistance'] = startDistance;
-    }
-    return _callExtension('pinocchio.pinchZoom', args);
-  }
-
-  /// Simulates a system back button press.
-  ///
-  /// Returns the response including whether a route was popped.
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> pressBackButton() {
-    return _callExtension('pinocchio.pressBackButton', {});
-  }
-
-  /// Scrolls until an element matching the given criteria is visible.
-  ///
-  /// [matcher] should contain either 'key' or 'text' field.
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> scrollToElement(Map<String, dynamic> matcher) {
-    return _callExtension('pinocchio.scrollTo', matcher);
-  }
-
-  /// Dispatches a [SemanticsAction] (e.g. `tap`, `showOnScreen`) by semantics
-  /// node [id]. The id comes from a snapshot's `e<id>` handle.
-  ///
-  /// Expected failures (stale id, unsupported action) come back as a result
-  /// map with `{status: "Error", message}` rather than an RPC error — callers
-  /// inspect `status` (see `FastTargeting.semAction`). Provided by the binding
-  /// from Phase 3 onward.
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> semanticsAction(
-    int id,
-    String action, {
-    String? text,
-  }) {
-    return _callExtension('pinocchio.semanticsAction', {
-      'id': '$id',
-      'action': action,
-      if (text != null) 'text': text,
-    });
-  }
-
-  /// Opens a deep link / route in the app via the binding's `openDeepLink`
-  /// hook. Powers the `navigate` tool. Provided by the binding (wired through
-  /// a `PinocchioConfiguration` hook).
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> openDeepLink(String link) {
-    return _callExtension('pinocchio.openDeepLink', {'link': link});
-  }
-
-  /// Gets the collected application logs.
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> getLogs() {
-    return _callExtension('pinocchio.getLogs', {});
-  }
-
-  /// Runs the binding's on-demand layout-health check, returning
-  /// `{issues, counts}` for the current screen. Powers the `check_layout`
-  /// tool. Provided by the binding from Phase 5 onward.
-  ///
-  /// Throws [NotConnectedException] if not connected, or
-  /// [VmServiceExtensionException] if the app build lacks the extension.
-  Future<Map<String, dynamic>> layoutHealth({bool includeOverlap = false}) {
-    return _callExtension('pinocchio.layoutHealth', {
-      if (includeOverlap) 'include_overlap': 'true',
-    });
-  }
-
-  /// Takes screenshots of all views in the app.
-  ///
-  /// Returns a list of base64-encoded PNG images.
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> takeScreenshots() {
-    return _callExtension('pinocchio.takeScreenshots', {});
-  }
-
-  /// Starts the screencast on the connected Flutter app.
-  ///
-  /// Returns viewport dimensions that can be used to configure video encoding.
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> startScreencast({
-    int? maxWidth,
-    int? maxHeight,
-    int? wsPort,
-  }) {
-    return _callExtension('pinocchio.startScreencast', {
-      if (maxWidth != null) 'maxWidth': maxWidth.toString(),
-      if (maxHeight != null) 'maxHeight': maxHeight.toString(),
-      if (wsPort != null) 'wsPort': wsPort.toString(),
-    });
-  }
-
-  /// Stops the screencast on the connected Flutter app.
-  ///
-  /// Idempotent — safe to call even if screencast is not running.
-  ///
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> stopScreencast() {
-    return _callExtension('pinocchio.stopScreencast', {});
+    return call(extensionName, args);
   }
 
   /// Performs a hot reload of the Flutter app.
@@ -481,6 +265,10 @@ class VmServiceConnector {
     }
   }
 
+  /// Extension whose presence marks the isolate running pinocchio_flutter.
+  static const _probeExtension =
+      '${PinocchioExtensions.prefix}${PinocchioExtensions.getLogs}';
+
   /// Finds the first isolate that has the pinocchio extensions.
   ///
   /// Throws an exception if no suitable isolate is found.
@@ -490,7 +278,7 @@ class VmServiceConnector {
       throw Exception('No isolates found in the VM');
     }
 
-    // Find the first isolate that has the pinocchio.getLogs extension
+    // Find the first isolate that has the getLogs extension
     for (final isolateRef in vm.isolates!) {
       if (isolateRef.id == null) {
         continue;
@@ -499,9 +287,7 @@ class VmServiceConnector {
       try {
         final isolate = await _service!.getIsolate(isolateRef.id!);
         final hasExtension =
-            isolate.extensionRPCs?.any(
-              (ext) => ext == 'ext.flutter.pinocchio.getLogs',
-            ) ??
+            isolate.extensionRPCs?.any((ext) => ext == _probeExtension) ??
             false;
 
         if (hasExtension) {
@@ -517,7 +303,7 @@ class VmServiceConnector {
     }
 
     throw Exception(
-      'No isolate found with ext.flutter.pinocchio.getLogs extension. '
+      'No isolate found with $_probeExtension extension. '
       'Make sure the Flutter app has pinocchio_flutter initialized.',
     );
   }

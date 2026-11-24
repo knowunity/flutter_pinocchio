@@ -242,7 +242,8 @@ class RecordVideoCommand extends InstanceCommand {
     // When explicit size is given, send it as a bounding-box constraint.
     // Otherwise send no constraint so Flutter captures at native viewport
     // resolution (auto mode — native uses full viewport, web is capped below).
-    final probeResponse = await connector.startScreencast(
+    final probeResponse = await _startScreencast(
+      connector,
       maxWidth: explicitSize?.width,
       maxHeight: explicitSize?.height,
     );
@@ -263,7 +264,8 @@ class RecordVideoCommand extends InstanceCommand {
     if (effectiveSize != null &&
         explicitSize == null &&
         deviceTransport == 'ws') {
-      response = await connector.startScreencast(
+      response = await _startScreencast(
+        connector,
         maxWidth: effectiveSize.width,
         maxHeight: effectiveSize.height,
       );
@@ -292,7 +294,7 @@ class RecordVideoCommand extends InstanceCommand {
       if (explicitSize.width > viewportW || explicitSize.height > viewportH) {
         // Clean up the probe's screencast before exiting.
         if (deviceTransport != 'ws') {
-          await connector.stopScreencast();
+          await connector.call(PinocchioExtensions.stopScreencast);
         }
         stderr.writeln(
           'Error: Requested ${explicitSize.width}x${explicitSize.height} '
@@ -329,7 +331,7 @@ class RecordVideoCommand extends InstanceCommand {
     // For TCP, the probe actually started a screencast — stop it before
     // restarting with computed dimensions. For WS, the probe was a no-op.
     if (effectiveSize == null && deviceTransport != 'ws') {
-      await connector.stopScreencast();
+      await connector.call(PinocchioExtensions.stopScreencast);
     }
 
     int? adbReversePort;
@@ -360,7 +362,8 @@ class RecordVideoCommand extends InstanceCommand {
         // returned transport info without actually starting the screencast,
         // so we just need one real startScreencast with wsPort.
         final wsServer = await _wsFrameServerFactory();
-        await connector.startScreencast(
+        await _startScreencast(
+          connector,
           maxWidth: effectiveSize?.width,
           maxHeight: effectiveSize?.height,
           wsPort: wsServer.port,
@@ -391,7 +394,7 @@ class RecordVideoCommand extends InstanceCommand {
           if (explicitSize != null) {
             frameServerPort = probeResponse['port'] as int;
           } else {
-            final tcpResponse = await connector.startScreencast();
+            final tcpResponse = await _startScreencast(connector);
             frameServerPort = tcpResponse['port'] as int;
           }
           pendingSession = _sessionFactory(
@@ -419,7 +422,7 @@ class RecordVideoCommand extends InstanceCommand {
           }
           if (transport == 'tcp') {
             try {
-              await connector.stopScreencast();
+              await connector.call(PinocchioExtensions.stopScreencast);
             } catch (_) {}
             stderr.writeln(
               'Error: TCP frame connection failed. The device frame port is '
@@ -477,7 +480,7 @@ class RecordVideoCommand extends InstanceCommand {
       // already-closing socket, triggering an unhandled "Broken pipe"
       // SocketException in the Flutter isolate.
       try {
-        await connector.stopScreencast();
+        await connector.call(PinocchioExtensions.stopScreencast);
       } catch (_) {
         // Best-effort — continue to finalize the local recording even if the
         // VM connection is gone (e.g., the app crashed during recording).
@@ -494,7 +497,7 @@ class RecordVideoCommand extends InstanceCommand {
         // Second call is a no-op on the Flutter side (isActive is already
         // false); kept as a safety net in case the early call above failed.
         try {
-          await connector.stopScreencast();
+          await connector.call(PinocchioExtensions.stopScreencast);
         } catch (_) {}
         await _cleanupAdbReverse(adbReversePort);
       }
@@ -525,12 +528,12 @@ class RecordVideoCommand extends InstanceCommand {
     } on _AdbFallbackException {
       // Error already printed by _startReverseWsSession.
       try {
-        await connector.stopScreencast();
+        await connector.call(PinocchioExtensions.stopScreencast);
       } catch (_) {}
       return 1;
     } catch (e) {
       try {
-        await connector.stopScreencast();
+        await connector.call(PinocchioExtensions.stopScreencast);
       } catch (_) {
         // Don't mask the original error with a cleanup failure.
       }
@@ -578,9 +581,10 @@ class RecordVideoCommand extends InstanceCommand {
 
     try {
       // Tear down the Flutter TCP server before starting WS screencast.
-      await connector.stopScreencast();
+      await connector.call(PinocchioExtensions.stopScreencast);
 
-      await connector.startScreencast(
+      await _startScreencast(
+        connector,
         maxWidth: effectiveSize?.width,
         maxHeight: effectiveSize?.height,
         wsPort: wsServer.port,
@@ -700,6 +704,21 @@ class RecordVideoCommand extends InstanceCommand {
 }
 
 /// Result of [RecordVideoCommand._startReverseWsSession].
+/// Starts the app's screencast. The binding's `startScreencast` extension
+/// takes size and port as strings.
+Future<Map<String, dynamic>> _startScreencast(
+  VmServiceConnector connector, {
+  int? maxWidth,
+  int? maxHeight,
+  int? wsPort,
+}) {
+  return connector.call(PinocchioExtensions.startScreencast, {
+    if (maxWidth != null) 'maxWidth': maxWidth.toString(),
+    if (maxHeight != null) 'maxHeight': maxHeight.toString(),
+    if (wsPort != null) 'wsPort': wsPort.toString(),
+  });
+}
+
 class _ReverseWsResult {
   _ReverseWsResult({required this.session, required this.adbReversePort});
   final RecordingSession session;

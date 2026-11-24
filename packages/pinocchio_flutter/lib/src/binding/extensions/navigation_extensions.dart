@@ -1,4 +1,5 @@
 import 'package:pinocchio_flutter/src/binding/pinocchio_configuration.dart';
+import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 
@@ -12,7 +13,7 @@ void registerNavigationExtensions({
   required PinocchioConfiguration configuration,
 }) {
   registerInternalPinocchioExtension(
-    name: 'pinocchio.currentRoute',
+    name: PinocchioExtensionNames.currentRoute,
     callback: (params) async {
       // Null when no resolver is configured — the server omits the route line.
       return PinocchioExtensionResult.success({
@@ -22,7 +23,7 @@ void registerNavigationExtensions({
   );
 
   registerInternalPinocchioExtension(
-    name: 'pinocchio.openDeepLink',
+    name: PinocchioExtensionNames.openDeepLink,
     callback: (params) async {
       final link = params['link'];
       if (link == null || link.isEmpty) {

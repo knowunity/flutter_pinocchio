@@ -8,6 +8,7 @@ import 'package:pinocchio_flutter/src/binding/extensions/navigation_extensions.d
 import 'package:pinocchio_flutter/src/binding/extensions/semantics_extensions.dart';
 import 'package:pinocchio_flutter/src/binding/extensions/text_extensions.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_configuration.dart';
+import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 import 'package:pinocchio_flutter/src/services/create_screencast_server.dart';
@@ -122,7 +123,7 @@ class PinocchioBinding extends WidgetsFlutterBinding {
     // pressBackButton stays inline because it calls handlePopRoute(), which
     // is an instance method on the binding itself.
     registerInternalPinocchioExtension(
-      name: 'pinocchio.pressBackButton',
+      name: PinocchioExtensionNames.pressBackButton,
       callback: (params) async {
         // This acts like a normal, non-predictive back.
         // For details, see https://github.com/flutter/flutter/blob/main/packages/flutter/lib/src/widgets/binding.dart#L1196

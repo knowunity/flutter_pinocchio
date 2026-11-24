@@ -38,7 +38,7 @@ class ScreenshotCommand extends InstanceCommand {
     final outputPath = argResults!['output'] as String;
     final shouldOpen = argResults!['open'] as bool;
 
-    final response = await connector.takeScreenshots();
+    final response = await connector.call(PinocchioExtensions.takeScreenshots);
     final screenshots = (response['screenshots'] as List<dynamic>)
         .cast<String>();
 

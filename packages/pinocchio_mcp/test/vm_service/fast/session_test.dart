@@ -15,39 +15,35 @@ class _FakeConnector extends VmServiceConnector {
   int logCount = 0;
 
   @override
-  Future<Map<String, dynamic>> getInteractiveElements() async => {
-        'elements': elements,
-      };
-
-  @override
-  Future<Map<String, dynamic>> callCustomExtension(
+  Future<Map<String, dynamic>> call(
     String extensionName, [
     Map<String, dynamic> args = const {},
   ]) async {
     switch (extensionName) {
-      case 'pinocchio.semanticsTree':
+      case PinocchioExtensions.interactiveElements:
+        return {'elements': elements};
+      case PinocchioExtensions.semanticsTree:
         return {'tree': tree};
-      case 'pinocchio.currentRoute':
+      case PinocchioExtensions.currentRoute:
         return {'route': route};
+      case PinocchioExtensions.getLogs:
+        return {
+          'count': logCount,
+          'logs': List<String>.filled(logCount, 'log'),
+        };
       default:
         return {};
     }
   }
-
-  @override
-  Future<Map<String, dynamic>> getLogs() async => {
-        'count': logCount,
-        'logs': List<String>.filled(logCount, 'log'),
-      };
 }
 
 Map<String, dynamic> node(int id, String label) => {
-      'id': id,
-      'role': 'button',
-      'label': label,
-      'rect': [0, id * 50, 100, 40],
-      'actions': ['tap'],
-    };
+  'id': id,
+  'role': 'button',
+  'label': label,
+  'rect': [0, id * 50, 100, 40],
+  'actions': ['tap'],
+};
 
 String textOf(CallToolResult r) => (r.content.first as TextContent).text;
 
@@ -112,23 +108,27 @@ void main() {
     expect(flagged, contains('⚠ 3 new app error(s)'));
   });
 
-  test('falls back to a uid-less snapshot when no semantics tree exists',
-      () async {
-    connector
-      ..tree = []
-      ..elements = [
-        {
-          'type': 'Button',
-          'key': 'k',
-          'text': 'Hello',
-          'bounds': {'x': 0, 'y': 0, 'width': 10, 'height': 10},
-        },
-      ];
+  test(
+    'falls back to a uid-less snapshot when no semantics tree exists',
+    () async {
+      connector
+        ..tree = []
+        ..elements = [
+          {
+            'type': 'Button',
+            'key': 'k',
+            'text': 'Hello',
+            'bounds': {'x': 0, 'y': 0, 'width': 10, 'height': 10},
+          },
+        ];
 
-    final text = textOf(await session.buildResult('screen', expectChange: false));
-    expect(text, contains('uid addressing unavailable'));
-    expect(text, contains('#k'));
-  });
+      final text = textOf(
+        await session.buildResult('screen', expectChange: false),
+      );
+      expect(text, contains('uid addressing unavailable'));
+      expect(text, contains('#k'));
+    },
+  );
 
   test('nudges toward wait_for_not when a loading affordance is up', () async {
     connector.tree = [
@@ -165,7 +165,11 @@ void main() {
     late FastSession jsonSession;
 
     setUp(() {
-      jsonSession = FastSession(connector, logging.Logger('test'), jsonMode: true);
+      jsonSession = FastSession(
+        connector,
+        logging.Logger('test'),
+        jsonMode: true,
+      );
     });
 
     test('emits the same fields as the text grammar', () async {
@@ -197,8 +201,9 @@ void main() {
               as Map<String, dynamic>;
       expect(delta['delta'], {'added': 1, 'removed': 1});
 
-      final stale = jsonDecode(textOf(await jsonSession.staleResult('gone')))
-          as Map<String, dynamic>;
+      final stale =
+          jsonDecode(textOf(await jsonSession.staleResult('gone')))
+              as Map<String, dynamic>;
       expect(stale['error'], 'gone');
       expect(stale['elements'], isA<List<dynamic>>());
     });

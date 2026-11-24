@@ -54,7 +54,10 @@ class LongPressCommand extends InstanceCommand {
       usageException('--duration must be an integer, got: "$durationStr"');
     }
 
-    final response = await connector.longPress(matcher, durationMs: duration);
+    final response = await connector.call(PinocchioExtensions.longPress, {
+      ...matcher,
+      'duration': duration,
+    });
     final message =
         response['message'] as String? ?? 'Successfully long pressed';
     stdout.writeln(message);

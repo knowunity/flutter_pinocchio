@@ -42,8 +42,9 @@ void registerLayoutTools(
       final includeOverlap = args['include_overlap'] == true;
       logger.info('Checking layout health (include_overlap: $includeOverlap)');
       try {
-        final response = await connector.layoutHealth(
-          includeOverlap: includeOverlap,
+        final response = await connector.call(
+          PinocchioExtensions.layoutHealth,
+          {if (includeOverlap) 'include_overlap': 'true'},
         );
         return textResult(formatLayoutReport(response));
       } on VmServiceExtensionException catch (err) {
@@ -52,7 +53,7 @@ void registerLayoutTools(
         logger.warning('layoutHealth unavailable', err);
         return errorResult(
           'layout-health unavailable — this app build lacks '
-          'ext.flutter.pinocchio.layoutHealth (needs pinocchio_flutter with '
+          '${PinocchioExtensions.prefix}${PinocchioExtensions.layoutHealth} (needs pinocchio_flutter with '
           'the layout-health extension). Fall back to a screenshot.',
         );
       } catch (err) {

@@ -58,7 +58,9 @@ class ScreenshotArchive {
     if (dir == null) return;
     final seq = _seq++;
     try {
-      final response = await connector.takeScreenshots();
+      final response = await connector.call(
+        PinocchioExtensions.takeScreenshots,
+      );
       final shots = (response['screenshots'] as List<dynamic>?)?.cast<String>();
       if (shots == null || shots.isEmpty) return;
 

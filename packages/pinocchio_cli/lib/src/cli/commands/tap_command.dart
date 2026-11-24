@@ -43,7 +43,7 @@ class TapCommand extends InstanceCommand {
       );
     }
 
-    final response = await connector.tap(matcher);
+    final response = await connector.call(PinocchioExtensions.tap, matcher);
     final message = response['message'] as String? ?? 'Successfully tapped';
     stdout.writeln(message);
     return 0;

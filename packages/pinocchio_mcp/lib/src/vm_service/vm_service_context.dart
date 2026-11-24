@@ -81,7 +81,11 @@ final class VmServiceContext {
             // Version compatibility check — unwind the connection on mismatch
             // so the next call to connect can start fresh.
             try {
-              final bindingVersion = await connector.getVersion();
+              final bindingVersion =
+                  (await connector.call(
+                        PinocchioExtensions.getVersion,
+                      ))['version']
+                      as String;
               if (bindingVersion != v.version) {
                 await connector.disconnect();
                 return CallToolResult(

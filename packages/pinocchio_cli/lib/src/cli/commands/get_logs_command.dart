@@ -20,7 +20,7 @@ class LogsCommand extends InstanceCommand {
 
   @override
   Future<int> execute(VmServiceConnector connector) async {
-    final response = await connector.getLogs();
+    final response = await connector.call(PinocchioExtensions.getLogs);
     final logs = response['logs'] as List;
     final count = response['count'] as int;
 

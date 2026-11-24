@@ -9,17 +9,18 @@ class _FakeConnector extends VmServiceConnector {
   List<Map<String, dynamic>> tree = [];
 
   @override
-  Future<Map<String, dynamic>> getInteractiveElements() async => {
-        'elements': elements,
-      };
-
-  @override
-  Future<Map<String, dynamic>> callCustomExtension(
+  Future<Map<String, dynamic>> call(
     String extensionName, [
     Map<String, dynamic> args = const {},
   ]) async {
-    if (extensionName == 'pinocchio.semanticsTree') return {'tree': tree};
-    return {};
+    switch (extensionName) {
+      case PinocchioExtensions.interactiveElements:
+        return {'elements': elements};
+      case PinocchioExtensions.semanticsTree:
+        return {'tree': tree};
+      default:
+        return {};
+    }
   }
 }
 
@@ -65,19 +66,31 @@ void main() {
 
   group('parseTimeout', () {
     test('uses the default when neither arg is present', () {
-      expect(parseTimeout({}, defaultMs: 10000), const Duration(milliseconds: 10000));
+      expect(
+        parseTimeout({}, defaultMs: 10000),
+        const Duration(milliseconds: 10000),
+      );
     });
 
     test('reads timeout_ms (num)', () {
-      expect(parseTimeout({'timeout_ms': 5000}, defaultMs: 10000), const Duration(milliseconds: 5000));
+      expect(
+        parseTimeout({'timeout_ms': 5000}, defaultMs: 10000),
+        const Duration(milliseconds: 5000),
+      );
     });
 
     test('reads timeout in SECONDS as the alias', () {
-      expect(parseTimeout({'timeout': 3}, defaultMs: 10000), const Duration(seconds: 3));
+      expect(
+        parseTimeout({'timeout': 3}, defaultMs: 10000),
+        const Duration(seconds: 3),
+      );
     });
 
     test('accepts a numeric STRING (what agents tend to pass)', () {
-      expect(parseTimeout({'timeout': '120'}, defaultMs: 10000), const Duration(seconds: 120));
+      expect(
+        parseTimeout({'timeout': '120'}, defaultMs: 10000),
+        const Duration(seconds: 120),
+      );
     });
 
     test('timeout_ms wins over timeout when both are present', () {

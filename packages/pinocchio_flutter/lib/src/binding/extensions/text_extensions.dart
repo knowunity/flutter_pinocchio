@@ -1,4 +1,5 @@
 import 'package:pinocchio_flutter/src/binding/pinocchio_configuration.dart';
+import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 import 'package:pinocchio_flutter/src/services/text_input_simulator.dart';
@@ -10,7 +11,7 @@ void registerTextExtensions({
   required PinocchioConfiguration configuration,
 }) {
   registerInternalPinocchioExtension(
-    name: 'pinocchio.enterText',
+    name: PinocchioExtensionNames.enterText,
     callback: (params) async {
       final matcher = WidgetMatcher.fromJson(params);
       final input = params['input'];

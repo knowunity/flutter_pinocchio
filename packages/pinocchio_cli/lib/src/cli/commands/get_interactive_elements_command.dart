@@ -22,7 +22,9 @@ class ElementsCommand extends InstanceCommand {
 
   @override
   Future<int> execute(VmServiceConnector connector) async {
-    final response = await connector.getInteractiveElements();
+    final response = await connector.call(
+      PinocchioExtensions.interactiveElements,
+    );
     final elements = response['elements'] as List<dynamic>;
 
     stdout.writeln('Found ${elements.length} interactive element(s):\n');

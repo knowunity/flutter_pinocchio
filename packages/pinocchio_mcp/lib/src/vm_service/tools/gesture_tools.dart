@@ -3,6 +3,7 @@ import 'package:pinocchio_mcp/src/fast/session.dart';
 import 'package:pinocchio_mcp/src/fast/targeting.dart';
 import 'package:pinocchio_mcp/src/formatting.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
+import 'package:pinocchio_mcp/src/vm_service/pinocchio_extensions.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
 JsonSchema get _uidSchema => JsonSchema.string(
@@ -83,7 +84,7 @@ void registerGestureTools(
               swipeArgs['distance'] = args['distance'].toString();
             }
           }
-          await connector.swipe(swipeArgs);
+          await connector.call(PinocchioExtensions.swipe, swipeArgs);
           return session.buildResult('Swiped.');
         } on StaleUidException catch (e) {
           return session.staleResult(e.message);
@@ -112,7 +113,7 @@ void registerGestureTools(
         try {
           final m = await session.gestureMatcher(args);
           if (m == null) return errorResult('long_press needs a target.');
-          await connector.longPress(m);
+          await connector.call(PinocchioExtensions.longPress, m);
           return session.buildResult('Long pressed ${describeTarget(args)}.');
         } on StaleUidException catch (e) {
           return session.staleResult(e.message);
@@ -141,7 +142,7 @@ void registerGestureTools(
         try {
           final m = await session.gestureMatcher(args);
           if (m == null) return errorResult('double_tap needs a target.');
-          await connector.doubleTap(m);
+          await connector.call(PinocchioExtensions.doubleTap, m);
           return session.buildResult('Double tapped ${describeTarget(args)}.');
         } on StaleUidException catch (e) {
           return session.staleResult(e.message);
@@ -182,11 +183,11 @@ void registerGestureTools(
         try {
           final m = await session.gestureMatcher(args);
           if (m == null) return errorResult('pinch_zoom needs a target.');
-          await connector.pinchZoom(
-            m,
-            scale: scale,
-            startDistance: startDistance,
-          );
+          await connector.call(PinocchioExtensions.pinchZoom, {
+            ...m,
+            'scale': scale,
+            if (startDistance != null) 'startDistance': startDistance,
+          });
           return session.buildResult('Pinch zoomed ${describeTarget(args)}.');
         } on StaleUidException catch (e) {
           return session.staleResult(e.message);

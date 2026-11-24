@@ -29,7 +29,9 @@ void registerInspectionTools(
       callback: (args, extra) async {
         logger.info('Taking screenshot');
         return runTool(logger, 'screenshot', () async {
-          final response = await connector.takeScreenshots();
+          final response = await connector.call(
+            PinocchioExtensions.takeScreenshots,
+          );
           final screenshots = (response['screenshots'] as List<dynamic>)
               .cast<String>();
           if (screenshots.isEmpty) {
@@ -54,7 +56,7 @@ void registerInspectionTools(
       callback: (args, extra) async {
         logger.info('Getting application logs');
         try {
-          final response = await connector.getLogs();
+          final response = await connector.call(PinocchioExtensions.getLogs);
           final logs = response['logs'] as List;
           final count = response['count'] as int;
           // Keep the new-error baseline in sync so a manual log read does not

@@ -1,11 +1,9 @@
 // Semantics flag reads use the deprecated-but-functional hasFlag API; the
 // replacement (SemanticsFlags + Tristate) isn't publicly exported in this SDK.
 // ignore_for_file: deprecated_member_use
-import 'dart:convert';
-import 'dart:developer' as developer;
-
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 
@@ -27,7 +25,7 @@ void registerSemanticsExtensions() {
   // Returns the SEMANTICS tree. Force-enables semantics and waits a frame so
   // the tree is built before reading it.
   registerInternalPinocchioExtension(
-    name: 'pinocchio.semanticsTree',
+    name: PinocchioExtensionNames.semanticsTree,
     callback: (params) async {
       await ensureSemanticsFrame();
       final dpr = WidgetsBinding
@@ -75,26 +73,22 @@ List<Map<String, dynamic>> describeCurrentSemanticsTree({double dpr = 1.0}) {
   ];
 }
 
-/// `pinocchio.semanticsAction` is registered directly via
-/// [developer.registerExtension] rather than through
-/// [registerInternalPinocchioExtension], because its contract requires
-/// *expected* failures (stale id, unsupported action) to come back as a
-/// **successful** RPC whose body is `{status: "Error", message}` — the server's
-/// `FastTargeting.semAction` inspects `status` and its stale-recovery greps the
-/// `message` for "stale". The internal helper unconditionally stamps
-/// `status: "Success"` onto every success result and maps errors to RPC errors
-/// (whose detail the transport swallows), so neither of its paths can express
-/// this contract.
+/// `pinocchio.semanticsAction` reports *expected* failures (stale id,
+/// unsupported action) as a **successful** RPC whose body is
+/// `{status: "Error", message}` — the server's `FastTargeting.semAction`
+/// inspects `status` and its stale-recovery greps the `message` for "stale".
+/// The registration helper keeps a `status` the callback sets, so these come
+/// back as success results with an explicit `status: "Error"`.
 void _registerSemanticsAction() {
-  developer.registerExtension('ext.flutter.pinocchio.semanticsAction', (
-    method,
-    params,
-  ) async {
-    developer.ServiceExtensionResponse fail(String message) =>
-        developer.ServiceExtensionResponse.result(
-          jsonEncode({'status': 'Error', 'message': message}),
-        );
-    try {
+  registerInternalPinocchioExtension(
+    name: PinocchioExtensionNames.semanticsAction,
+    callback: (params) async {
+      PinocchioExtensionResult fail(String message) =>
+          PinocchioExtensionResult.success({
+            'status': 'Error',
+            'message': message,
+          });
+
       final id = int.tryParse(params['id'] ?? '');
       if (id == null) {
         return fail('Missing or invalid required parameter: id (int)');
@@ -147,13 +141,9 @@ void _registerSemanticsAction() {
         action == SemanticsAction.setText ? text : null,
       );
 
-      return developer.ServiceExtensionResponse.result(
-        jsonEncode({'status': 'Success', 'id': id, 'action': actionName}),
-      );
-    } catch (e) {
-      return developer.ServiceExtensionResponse.error(-32000, e.toString());
-    }
-  });
+      return PinocchioExtensionResult.success({'id': id, 'action': actionName});
+    },
+  );
 }
 
 /// Describes a semantics subtree as the JSON map shape the server consumes.

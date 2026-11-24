@@ -39,6 +39,36 @@ class MockConnector implements VmServiceConnector {
       throw UnimplementedError('${invocation.memberName}');
 }
 
+/// Routes [VmServiceConnector.call] for the screencast extensions to typed
+/// `startScreencast` / `stopScreencast` handlers, so the mocks below can keep
+/// asserting on int arguments.
+mixin ScreencastCallDispatch {
+  Future<Map<String, dynamic>> startScreencast({
+    int? maxWidth,
+    int? maxHeight,
+    int? wsPort,
+  });
+
+  Future<Map<String, dynamic>> stopScreencast();
+
+  Future<Map<String, dynamic>> call(
+    String extensionName, [
+    Map<String, dynamic> args = const {},
+  ]) {
+    int? intArg(String key) =>
+        args[key] == null ? null : int.parse(args[key] as String);
+    return switch (extensionName) {
+      PinocchioExtensions.startScreencast => startScreencast(
+        maxWidth: intArg('maxWidth'),
+        maxHeight: intArg('maxHeight'),
+        wsPort: intArg('wsPort'),
+      ),
+      PinocchioExtensions.stopScreencast => stopScreencast(),
+      _ => throw UnimplementedError(extensionName),
+    };
+  }
+}
+
 /// Records a single startScreencast call's arguments.
 class StartScreencastCall {
   StartScreencastCall({this.maxWidth, this.maxHeight, this.wsPort});
@@ -48,7 +78,9 @@ class StartScreencastCall {
 }
 
 /// A mock connector that tracks screencast calls and returns canned responses.
-class RecordingMockConnector implements VmServiceConnector {
+class RecordingMockConnector
+    with ScreencastCallDispatch
+    implements VmServiceConnector {
   int stopScreencastCallCount = 0;
 
   final startScreencastCalls = <StartScreencastCall>[];
@@ -147,14 +179,14 @@ class TestableRecordVideoCommand extends RecordVideoCommand {
     OpenCommandResolver? openCommandResolver,
     AdbHelperFactory? adbHelperFactory,
   }) : super(
-          InstanceRegistry(),
-          ffmpegChecker: ffmpegChecker,
-          sessionFactory: sessionFactory,
-          wsSessionFactory: wsSessionFactory,
-          wsFrameServerFactory: wsFrameServerFactory,
-          openCommandResolver: openCommandResolver,
-          adbHelperFactory: adbHelperFactory,
-        );
+         InstanceRegistry(),
+         ffmpegChecker: ffmpegChecker,
+         sessionFactory: sessionFactory,
+         wsSessionFactory: wsSessionFactory,
+         wsFrameServerFactory: wsFrameServerFactory,
+         openCommandResolver: openCommandResolver,
+         adbHelperFactory: adbHelperFactory,
+       );
 
   ArgResults? _overriddenArgResults;
 
@@ -178,8 +210,7 @@ RecordingSessionFactory _mockSessionFactory(MockRecordingSession session) {
     required int width,
     required int height,
     required String ffmpegPath,
-  }) async =>
-      session;
+  }) async => session;
 }
 
 void main() {
@@ -437,15 +468,16 @@ void main() {
           final connector = RecordingMockConnector();
           final testCommand = TestableRecordVideoCommand(
             ffmpegChecker: ({String ffmpegPath = 'ffmpeg'}) async => true,
-            sessionFactory: ({
-              required int frameServerPort,
-              required String outputFile,
-              required int width,
-              required int height,
-              required String ffmpegPath,
-            }) async {
-              throw Exception('ffmpeg failed to start');
-            },
+            sessionFactory:
+                ({
+                  required int frameServerPort,
+                  required String outputFile,
+                  required int width,
+                  required int height,
+                  required String ffmpegPath,
+                }) async {
+                  throw Exception('ffmpeg failed to start');
+                },
           );
           // Should throw but also clean up screencast.
           // Use --transport tcp to avoid triggering auto-fallback to WS.
@@ -546,17 +578,18 @@ void main() {
           int? receivedHeight;
           final testCommand = TestableRecordVideoCommand(
             ffmpegChecker: ({String ffmpegPath = 'ffmpeg'}) async => true,
-            sessionFactory: ({
-              required int frameServerPort,
-              required String outputFile,
-              required int width,
-              required int height,
-              required String ffmpegPath,
-            }) async {
-              receivedWidth = width;
-              receivedHeight = height;
-              return MockRecordingSession();
-            },
+            sessionFactory:
+                ({
+                  required int frameServerPort,
+                  required String outputFile,
+                  required int width,
+                  required int height,
+                  required String ffmpegPath,
+                }) async {
+                  receivedWidth = width;
+                  receivedHeight = height;
+                  return MockRecordingSession();
+                },
           );
           await testCommand.executeWithArgs([
             '-o',
@@ -627,17 +660,18 @@ void main() {
           int? receivedHeight;
           final testCommand = TestableRecordVideoCommand(
             ffmpegChecker: ({String ffmpegPath = 'ffmpeg'}) async => true,
-            sessionFactory: ({
-              required int frameServerPort,
-              required String outputFile,
-              required int width,
-              required int height,
-              required String ffmpegPath,
-            }) async {
-              receivedWidth = width;
-              receivedHeight = height;
-              return MockRecordingSession();
-            },
+            sessionFactory:
+                ({
+                  required int frameServerPort,
+                  required String outputFile,
+                  required int width,
+                  required int height,
+                  required String ffmpegPath,
+                }) async {
+                  receivedWidth = width;
+                  receivedHeight = height;
+                  return MockRecordingSession();
+                },
           );
           await testCommand.executeWithArgs([
             '-o',
@@ -661,16 +695,17 @@ void main() {
           int? receivedPort;
           final testCommand = TestableRecordVideoCommand(
             ffmpegChecker: ({String ffmpegPath = 'ffmpeg'}) async => true,
-            sessionFactory: ({
-              required int frameServerPort,
-              required String outputFile,
-              required int width,
-              required int height,
-              required String ffmpegPath,
-            }) async {
-              receivedPort = frameServerPort;
-              return MockRecordingSession();
-            },
+            sessionFactory:
+                ({
+                  required int frameServerPort,
+                  required String outputFile,
+                  required int width,
+                  required int height,
+                  required String ffmpegPath,
+                }) async {
+                  receivedPort = frameServerPort;
+                  return MockRecordingSession();
+                },
           );
           await testCommand.executeWithArgs([
             '-o',
@@ -765,14 +800,14 @@ void main() {
         final connector = RecordingMockConnector();
         final testCommand = TestableRecordVideoCommand(
           ffmpegChecker: ({String ffmpegPath = 'ffmpeg'}) async => true,
-          sessionFactory: ({
-            required int frameServerPort,
-            required String outputFile,
-            required int width,
-            required int height,
-            required String ffmpegPath,
-          }) async =>
-              FailingStopSession(),
+          sessionFactory:
+              ({
+                required int frameServerPort,
+                required String outputFile,
+                required int width,
+                required int height,
+                required String ffmpegPath,
+              }) async => FailingStopSession(),
         );
         final exitCode = await testCommand.executeWithArgs([
           '-o',
@@ -796,14 +831,14 @@ void main() {
           final connector = RecordingMockConnector();
           final testCommand = TestableRecordVideoCommand(
             ffmpegChecker: ({String ffmpegPath = 'ffmpeg'}) async => true,
-            sessionFactory: ({
-              required int frameServerPort,
-              required String outputFile,
-              required int width,
-              required int height,
-              required String ffmpegPath,
-            }) async =>
-                FailingStopSession(),
+            sessionFactory:
+                ({
+                  required int frameServerPort,
+                  required String outputFile,
+                  required int width,
+                  required int height,
+                  required String ffmpegPath,
+                }) async => FailingStopSession(),
           );
           final exitCode = await testCommand.executeWithArgs([
             '-o',
@@ -898,14 +933,14 @@ void main() {
         return TestableRecordVideoCommand(
           ffmpegChecker: ({String ffmpegPath = 'ffmpeg'}) async => true,
           sessionFactory: _mockSessionFactory(s),
-          wsSessionFactory: ({
-            required FrameSource frameSource,
-            required String outputFile,
-            required int width,
-            required int height,
-            required String ffmpegPath,
-          }) async =>
-              s,
+          wsSessionFactory:
+              ({
+                required FrameSource frameSource,
+                required String outputFile,
+                required int width,
+                required int height,
+                required String ffmpegPath,
+              }) async => s,
           wsFrameServerFactory: () async => fakeWsServer,
         );
       }
@@ -1005,8 +1040,7 @@ void main() {
           required int width,
           required int height,
           required String ffmpegPath,
-        }) async =>
-            session;
+        }) async => session;
       }
 
       test(
@@ -1137,16 +1171,17 @@ void main() {
           int? receivedPort;
           final testCommand = TestableRecordVideoCommand(
             ffmpegChecker: ({String ffmpegPath = 'ffmpeg'}) async => true,
-            sessionFactory: ({
-              required int frameServerPort,
-              required String outputFile,
-              required int width,
-              required int height,
-              required String ffmpegPath,
-            }) async {
-              receivedPort = frameServerPort;
-              return mockSession;
-            },
+            sessionFactory:
+                ({
+                  required int frameServerPort,
+                  required String outputFile,
+                  required int width,
+                  required int height,
+                  required String ffmpegPath,
+                }) async {
+                  receivedPort = frameServerPort;
+                  return mockSession;
+                },
             adbHelperFactory: () => adbHelper,
           );
           final exitCode = await testCommand.executeWithArgs([
@@ -1182,7 +1217,9 @@ class FailingStopSession implements RecordingSession {
 }
 
 /// A mock connector that returns 'ws' transport.
-class WsMockConnector implements VmServiceConnector {
+class WsMockConnector
+    with ScreencastCallDispatch
+    implements VmServiceConnector {
   int stopScreencastCallCount = 0;
   final startScreencastCalls = <StartScreencastCall>[];
 
@@ -1311,7 +1348,9 @@ class MockAdbHelperSetupFails implements AdbHelper {
 
 /// A mock connector that returns TCP transport on probe but supports
 /// WS fallback via startScreencast(wsPort: ...).
-class FallbackMockConnector implements VmServiceConnector {
+class FallbackMockConnector
+    with ScreencastCallDispatch
+    implements VmServiceConnector {
   int stopScreencastCallCount = 0;
   final startScreencastCalls = <StartScreencastCall>[];
 

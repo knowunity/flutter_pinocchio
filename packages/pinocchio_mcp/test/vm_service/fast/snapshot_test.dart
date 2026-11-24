@@ -51,7 +51,12 @@ void main() {
 
   group('Entry.fingerprint', () {
     test('changes when a toggle state flips', () {
-      final off = Entry(id: 1, role: 'switch', name: 'Wifi', rect: [0, 0, 10, 10]);
+      final off = Entry(
+        id: 1,
+        role: 'switch',
+        name: 'Wifi',
+        rect: [0, 0, 10, 10],
+      );
       final on = Entry(
         id: 1,
         role: 'switch',
@@ -63,8 +68,20 @@ void main() {
     });
 
     test('changes when the value changes', () {
-      final a = Entry(id: 1, role: 'slider', name: 'Vol', value: '3', rect: [0, 0, 10, 10]);
-      final b = Entry(id: 1, role: 'slider', name: 'Vol', value: '7', rect: [0, 0, 10, 10]);
+      final a = Entry(
+        id: 1,
+        role: 'slider',
+        name: 'Vol',
+        value: '3',
+        rect: [0, 0, 10, 10],
+      );
+      final b = Entry(
+        id: 1,
+        role: 'slider',
+        name: 'Vol',
+        value: '7',
+        rect: [0, 0, 10, 10],
+      );
       expect(a.fingerprint, isNot(b.fingerprint));
     });
   });
@@ -91,7 +108,12 @@ void main() {
     });
 
     test('keeps the id of the node that can actually receive the tap', () {
-      final label = Entry(id: 5, role: 'text', name: 'Go', rect: [0, 0, 50, 20]);
+      final label = Entry(
+        id: 5,
+        role: 'text',
+        name: 'Go',
+        rect: [0, 0, 50, 20],
+      );
       final tapTarget = Entry(
         id: 9,
         role: 'tappable',
@@ -107,13 +129,30 @@ void main() {
 
     test('does not merge nodes that are far apart', () {
       final a = Entry(id: 1, role: 'button', name: 'A', rect: [0, 0, 40, 40]);
-      final b = Entry(id: 2, role: 'button', name: 'B', rect: [200, 200, 40, 40]);
+      final b = Entry(
+        id: 2,
+        role: 'button',
+        name: 'B',
+        rect: [200, 200, 40, 40],
+      );
       expect(collapseOverlapping([a, b]), hasLength(2));
     });
 
     test('unions states across merged nodes', () {
-      final a = Entry(id: 1, role: 'button', name: 'X', states: ['focused'], rect: [0, 0, 40, 40]);
-      final b = Entry(id: 1, role: 'button', name: 'X', states: ['selected'], rect: [0, 0, 40, 40]);
+      final a = Entry(
+        id: 1,
+        role: 'button',
+        name: 'X',
+        states: ['focused'],
+        rect: [0, 0, 40, 40],
+      );
+      final b = Entry(
+        id: 1,
+        role: 'button',
+        name: 'X',
+        states: ['selected'],
+        rect: [0, 0, 40, 40],
+      );
       final out = collapseOverlapping([a, b]);
       expect(out.single.states, containsAll(['focused', 'selected']));
     });
@@ -149,22 +188,35 @@ void main() {
   });
 
   group('mergeKeys', () {
-    Map<String, dynamic> flatKey(String key, num x, num y, num w, num h, [String? text]) => {
-          'key': key,
-          'type': 'Widget',
-          if (text != null) 'text': text,
-          'bounds': {'x': x, 'y': y, 'width': w, 'height': h},
-        };
+    Map<String, dynamic> flatKey(
+      String key,
+      num x,
+      num y,
+      num w,
+      num h, [
+      String? text,
+    ]) => {
+      'key': key,
+      'type': 'Widget',
+      if (text != null) 'text': text,
+      'bounds': {'x': x, 'y': y, 'width': w, 'height': h},
+    };
 
     test('attaches a key to the nearest co-located entry', () {
-      final entries = [Entry(id: 1, role: 'button', name: 'Tap', rect: [0, 0, 50, 20])];
+      final entries = [
+        Entry(id: 1, role: 'button', name: 'Tap', rect: [0, 0, 50, 20]),
+      ];
       mergeKeys(entries, [flatKey('btnKey', 0, 0, 50, 20)], [0, 0, 400, 800]);
       expect(entries.single.key, 'btnKey');
     });
 
     test('promotes an unmatched small keyed widget to its own entry', () {
       final entries = <Entry>[];
-      mergeKeys(entries, [flatKey('lonelyKey', 300, 600, 40, 40, 'Hi')], [0, 0, 400, 800]);
+      mergeKeys(
+        entries,
+        [flatKey('lonelyKey', 300, 600, 40, 40, 'Hi')],
+        [0, 0, 400, 800],
+      );
       expect(entries, hasLength(1));
       expect(entries.single.key, 'lonelyKey');
       expect(entries.single.name, 'Hi');
@@ -172,7 +224,11 @@ void main() {
 
     test('drops a full-screen keyed wrapper as noise', () {
       final entries = <Entry>[];
-      mergeKeys(entries, [flatKey('scaffold', 0, 0, 400, 800)], [0, 0, 400, 800]);
+      mergeKeys(
+        entries,
+        [flatKey('scaffold', 0, 0, 400, 800)],
+        [0, 0, 400, 800],
+      );
       expect(entries, isEmpty);
     });
   });

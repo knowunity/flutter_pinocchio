@@ -49,7 +49,10 @@ class EnterTextCommand extends InstanceCommand {
       );
     }
 
-    final response = await connector.enterText(matcher, input);
+    final response = await connector.call(PinocchioExtensions.enterText, {
+      ...matcher,
+      'input': input,
+    });
     final message =
         response['message'] as String? ?? 'Successfully entered text';
     stdout.writeln(message);

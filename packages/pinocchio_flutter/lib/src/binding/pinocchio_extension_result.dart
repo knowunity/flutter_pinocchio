@@ -19,12 +19,13 @@ sealed class PinocchioExtensionResult {
 }
 
 /// Successful result with custom data.
-/// The helper will add `status`, `type`, and `method` markers automatically.
+/// The helper will add `type` and `method` markers automatically, and a
+/// `status: "Success"` marker unless [data] already sets `status`.
 class PinocchioExtensionSuccess extends PinocchioExtensionResult {
   const PinocchioExtensionSuccess(this.data);
 
-  /// The response data (without status markers -- those are added by the
-  /// registration helper).
+  /// The response data. `type` and `method` are added by the registration
+  /// helper; `status` defaults to "Success" when not set here.
   final Map<String, dynamic> data;
 }
 

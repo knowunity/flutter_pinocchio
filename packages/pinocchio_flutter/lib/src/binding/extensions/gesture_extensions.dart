@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:pinocchio_flutter/src/binding/extensions/extension_helpers.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_configuration.dart';
+import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 import 'package:pinocchio_flutter/src/services/gesture_dispatcher.dart';
@@ -17,7 +18,7 @@ void registerGestureExtensions({
   required PinocchioConfiguration configuration,
 }) {
   registerInternalPinocchioExtension(
-    name: 'pinocchio.tap',
+    name: PinocchioExtensionNames.tap,
     callback: (params) async {
       final matcher = WidgetMatcher.fromJson(params);
       await gestureDispatcher.tap(matcher, widgetFinder, configuration);
@@ -28,7 +29,7 @@ void registerGestureExtensions({
   );
 
   registerInternalPinocchioExtension(
-    name: 'pinocchio.doubleTap',
+    name: PinocchioExtensionNames.doubleTap,
     callback: (params) async {
       final parsed = parseDurationMs(
         params,
@@ -53,7 +54,7 @@ void registerGestureExtensions({
   );
 
   registerInternalPinocchioExtension(
-    name: 'pinocchio.longPress',
+    name: PinocchioExtensionNames.longPress,
     callback: (params) async {
       final parsed = parseDurationMs(
         params,
@@ -77,7 +78,7 @@ void registerGestureExtensions({
   );
 
   registerInternalPinocchioExtension(
-    name: 'pinocchio.swipe',
+    name: PinocchioExtensionNames.swipe,
     callback: (params) async {
       if (params.containsKey('startX')) {
         final startXStr = params['startX'];
@@ -156,7 +157,7 @@ void registerGestureExtensions({
   );
 
   registerInternalPinocchioExtension(
-    name: 'pinocchio.pinchZoom',
+    name: PinocchioExtensionNames.pinchZoom,
     callback: (params) async {
       // `scale` is required, so handle it inline rather than via the
       // optional-with-default helper.
@@ -209,7 +210,7 @@ void registerGestureExtensions({
   );
 
   registerInternalPinocchioExtension(
-    name: 'pinocchio.scrollTo',
+    name: PinocchioExtensionNames.scrollTo,
     callback: (params) async {
       final matcher = WidgetMatcher.fromJson(params);
       await scrollSimulator.scrollUntilVisible(matcher, configuration);

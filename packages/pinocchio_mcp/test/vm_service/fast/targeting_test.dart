@@ -23,44 +23,33 @@ class _FakeConnector extends VmServiceConnector {
   final List<Map<String, dynamic>> taps = [];
 
   @override
-  Future<Map<String, dynamic>> getInteractiveElements() async => {
-        'elements': elements,
-      };
-
-  @override
-  Future<Map<String, dynamic>> callCustomExtension(
+  Future<Map<String, dynamic>> call(
     String extensionName, [
     Map<String, dynamic> args = const {},
   ]) async {
     switch (extensionName) {
-      case 'pinocchio.semanticsTree':
+      case PinocchioExtensions.interactiveElements:
+        return {'elements': elements};
+      case PinocchioExtensions.semanticsTree:
         return {'tree': tree};
-      case 'pinocchio.currentRoute':
+      case PinocchioExtensions.currentRoute:
         return {'route': route};
+      case PinocchioExtensions.getLogs:
+        return {'count': 0, 'logs': []};
+      case PinocchioExtensions.semanticsAction:
+        final id = int.parse(args['id'] as String);
+        semCalls.add((id: id, action: args['action'] as String));
+        if (staleIds.contains(id)) {
+          return {'status': 'Error', 'message': 'stale id'};
+        }
+        if (failIds.contains(id)) return {'status': 'Error', 'message': 'boom'};
+        return {'status': 'Success'};
+      case PinocchioExtensions.tap:
+        taps.add(args);
+        return {'status': 'Success'};
       default:
         return {};
     }
-  }
-
-  @override
-  Future<Map<String, dynamic>> getLogs() async => {'count': 0, 'logs': []};
-
-  @override
-  Future<Map<String, dynamic>> semanticsAction(
-    int id,
-    String action, {
-    String? text,
-  }) async {
-    semCalls.add((id: id, action: action));
-    if (staleIds.contains(id)) return {'status': 'Error', 'message': 'stale id'};
-    if (failIds.contains(id)) return {'status': 'Error', 'message': 'boom'};
-    return {'status': 'Success'};
-  }
-
-  @override
-  Future<Map<String, dynamic>> tap(Map<String, dynamic> matcher) async {
-    taps.add(matcher);
-    return {'status': 'Success'};
   }
 }
 
@@ -70,26 +59,25 @@ Entry _btn(
   List<num>? rect,
   List<String>? actions,
   String? key,
-}) =>
-    Entry(
-      id: id,
-      role: 'button',
-      name: name,
-      key: key,
-      rect: rect ?? [0, id * 50, 100, 40],
-      actions: actions ?? ['tap'],
-    );
+}) => Entry(
+  id: id,
+  role: 'button',
+  name: name,
+  key: key,
+  rect: rect ?? [0, id * 50, 100, 40],
+  actions: actions ?? ['tap'],
+);
 
 Snapshot _snap(List<Entry> entries, {List<num>? root}) =>
     Snapshot(entries: entries, route: null, rootRect: root, hasUids: true);
 
 Map<String, dynamic> _node(int id, String label) => {
-      'id': id,
-      'role': 'button',
-      'label': label,
-      'rect': [0, id * 50, 100, 40],
-      'actions': ['tap'],
-    };
+  'id': id,
+  'role': 'button',
+  'label': label,
+  'rect': [0, id * 50, 100, 40],
+  'actions': ['tap'],
+};
 
 void main() {
   late _FakeConnector connector;
@@ -101,12 +89,15 @@ void main() {
   });
 
   group('resolveUid', () {
-    test('returns the entry from the last snapshot without re-capturing', () async {
-      session.lastSnapshot = _snap([_btn(1, 'Save')]);
-      final e = await session.resolveUid(1);
-      expect(e.name, 'Save');
-      expect(connector.semCalls, isEmpty); // no recapture needed
-    });
+    test(
+      'returns the entry from the last snapshot without re-capturing',
+      () async {
+        session.lastSnapshot = _snap([_btn(1, 'Save')]);
+        final e = await session.resolveUid(1);
+        expect(e.name, 'Save');
+        expect(connector.semCalls, isEmpty); // no recapture needed
+      },
+    );
 
     test('re-captures once when the uid is not in the last snapshot', () async {
       session.lastSnapshot = _snap([_btn(1, 'Save')]);
@@ -137,7 +128,13 @@ void main() {
       session.lastSnapshot = _snap([_btn(1, 'Save')]);
       expect(
         () => session.resolveLabel('Delete'),
-        throwsA(isA<StateError>().having((e) => e.message, 'message', contains('Save'))),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('Save'),
+          ),
+        ),
       );
     });
 
@@ -145,7 +142,13 @@ void main() {
       session.lastSnapshot = _snap([_btn(1, 'Item one'), _btn(2, 'Item two')]);
       expect(
         () => session.resolveLabel('Item'),
-        throwsA(isA<StateError>().having((e) => e.message, 'message', contains('ambiguous'))),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('ambiguous'),
+          ),
+        ),
       );
     });
   });
@@ -165,12 +168,17 @@ void main() {
       expect(connector.semCalls.map((c) => c.action), ['showOnScreen', 'tap']);
     });
 
-    test('falls back to a coordinate tap when the node cannot receive one', () async {
-      session.lastSnapshot = _snap([], root: [0, 0, 400, 800]);
-      await session.tapEntry(_btn(1, 'Save', rect: [0, 0, 100, 40], actions: []));
-      expect(connector.semCalls, isEmpty);
-      expect(connector.taps.single, {'x': 50, 'y': 20});
-    });
+    test(
+      'falls back to a coordinate tap when the node cannot receive one',
+      () async {
+        session.lastSnapshot = _snap([], root: [0, 0, 400, 800]);
+        await session.tapEntry(
+          _btn(1, 'Save', rect: [0, 0, 100, 40], actions: []),
+        );
+        expect(connector.semCalls, isEmpty);
+        expect(connector.taps.single, {'x': 50, 'y': 20});
+      },
+    );
 
     test('recovers from a stale node by re-resolving role+name once', () async {
       session.lastSnapshot = _snap([_btn(1, 'Save')], root: [0, 0, 400, 800]);
@@ -183,7 +191,10 @@ void main() {
     test('rethrows a non-stale semantics failure', () async {
       session.lastSnapshot = _snap([_btn(5, 'Save')], root: [0, 0, 400, 800]);
       connector.failIds = {5};
-      expect(() => session.tapEntry(_btn(5, 'Save')), throwsA(isA<StateError>()));
+      expect(
+        () => session.tapEntry(_btn(5, 'Save')),
+        throwsA(isA<StateError>()),
+      );
     });
   });
 
@@ -191,25 +202,37 @@ void main() {
     test('prefers a key handle and the smallest covering element', () {
       session.lastSnapshot = _snap([
         Entry(id: 1, role: 'group', name: 'wrap', rect: [0, 0, 200, 200]),
-        Entry(id: 2, role: 'button', name: 'Go', key: 'goBtn', rect: [10, 10, 40, 40]),
+        Entry(
+          id: 2,
+          role: 'button',
+          name: 'Go',
+          key: 'goBtn',
+          rect: [10, 10, 40, 40],
+        ),
       ]);
       expect(session.addressHintAt(20, 20), '#goBtn');
     });
 
     test('falls back to a uid handle when no key is present', () {
-      session.lastSnapshot = _snap([_btn(7, 'Go', rect: [0, 0, 50, 50])]);
+      session.lastSnapshot = _snap([
+        _btn(7, 'Go', rect: [0, 0, 50, 50]),
+      ]);
       expect(session.addressHintAt(10, 10), 'e7');
     });
 
     test('returns null when no element covers the point', () {
-      session.lastSnapshot = _snap([_btn(1, 'Go', rect: [0, 0, 10, 10])]);
+      session.lastSnapshot = _snap([
+        _btn(1, 'Go', rect: [0, 0, 10, 10]),
+      ]);
       expect(session.addressHintAt(500, 500), isNull);
     });
   });
 
   group('gestureMatcher', () {
     test('resolves a uid to its center coordinates', () async {
-      session.lastSnapshot = _snap([_btn(1, 'Go', rect: [0, 0, 100, 40])]);
+      session.lastSnapshot = _snap([
+        _btn(1, 'Go', rect: [0, 0, 100, 40]),
+      ]);
       expect(await session.gestureMatcher({'uid': 'e1'}), {'x': 50, 'y': 20});
     });
 

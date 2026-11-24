@@ -95,7 +95,10 @@ void registerCoreTools(
             if (byKey.length == 1) {
               await session.tapEntry(byKey.first);
             } else {
-              await connector.tap(buildMatcher({'key': key}));
+              await connector.call(
+                PinocchioExtensions.tap,
+                buildMatcher({'key': key}),
+              );
             }
             return session.buildResult('Tapped #$key.');
           }
@@ -105,7 +108,10 @@ void registerCoreTools(
             return session.buildResult('Tapped "${e.name}".');
           }
           if (args['text'] != null) {
-            await connector.tap(buildMatcher({'text': args['text']}));
+            await connector.call(
+              PinocchioExtensions.tap,
+              buildMatcher({'text': args['text']}),
+            );
             return session.buildResult('Tapped "${args['text']}".');
           }
           final coords = coordsOf(args);
@@ -115,7 +121,10 @@ void registerCoreTools(
             );
           }
           final hint = session.addressHintAt(coords.x, coords.y);
-          await connector.tap(buildMatcher({'x': coords.x, 'y': coords.y}));
+          await connector.call(
+            PinocchioExtensions.tap,
+            buildMatcher({'x': coords.x, 'y': coords.y}),
+          );
           final note = hint == null
               ? ''
               : ' (note: that element is $hint — prefer tapping by it)';
@@ -165,39 +174,32 @@ void registerCoreTools(
       ),
       callback: (args, extra) async {
         final input = args['text'] as String;
+        Future<void> enterText(Map<String, dynamic> matcher) => connector.call(
+          PinocchioExtensions.enterText,
+          {...matcher, 'input': input},
+        );
+
         // Typing and submitting fail independently — report which step broke so
         // the agent recovers in one turn instead of re-typing blindly.
         try {
           final uid = parseUid(args['uid']);
           if (args['key'] != null) {
-            await connector.enterText(
-              buildMatcher({'key': args['key']}),
-              input,
-            );
+            await enterText(buildMatcher({'key': args['key']}));
           } else if (uid != null) {
             await session.focusEntry(await session.resolveUid(uid));
-            await connector.enterText(
-              buildMatcher({'focused_element': true}),
-              input,
-            );
+            await enterText(buildMatcher({'focused_element': true}));
           } else if (args['label'] case final String label) {
             await session.focusEntry(await session.resolveLabel(label));
-            await connector.enterText(
-              buildMatcher({'focused_element': true}),
-              input,
-            );
+            await enterText(buildMatcher({'focused_element': true}));
           } else if (coordsOf(args) case final c?) {
-            await connector.tap(buildMatcher({'x': c.x, 'y': c.y}));
+            await connector.call(
+              PinocchioExtensions.tap,
+              buildMatcher({'x': c.x, 'y': c.y}),
+            );
             await Future<void>.delayed(const Duration(milliseconds: 350));
-            await connector.enterText(
-              buildMatcher({'focused_element': true}),
-              input,
-            );
+            await enterText(buildMatcher({'focused_element': true}));
           } else if (args['focused'] == true) {
-            await connector.enterText(
-              buildMatcher({'focused_element': true}),
-              input,
-            );
+            await enterText(buildMatcher({'focused_element': true}));
           } else {
             return errorResult(
               'type needs a field target: uid, key, label, x/y, or focused:true.',
@@ -227,11 +229,17 @@ void registerCoreTools(
           if (submitUid != null) {
             await session.tapEntry(await session.resolveUid(submitUid));
           } else if (args['submit_key'] != null) {
-            await connector.tap(buildMatcher({'key': args['submit_key']}));
+            await connector.call(
+              PinocchioExtensions.tap,
+              buildMatcher({'key': args['submit_key']}),
+            );
           } else if (args['submit_label'] case final String label) {
             await session.tapEntry(await session.resolveLabel(label));
           } else {
-            await connector.tap(buildMatcher({'text': args['submit_text']}));
+            await connector.call(
+              PinocchioExtensions.tap,
+              buildMatcher({'text': args['submit_text']}),
+            );
           }
           return session.buildResult('Typed and submitted.');
         } catch (e) {
@@ -293,7 +301,7 @@ void registerCoreTools(
           'Wait until an element DISAPPEARS — the inverse of wait_for, and the '
           'right way to sit out a loading/generation state. Pass the loading '
           'screen\'s locale-stable identifier (the action result nudges you '
-          'with it, usually "loading") or the visible label of the spinner. '
+          'with it, usually "$loadingIdentifier") or the visible label of the spinner. '
           'Blocks (polling internally, up to ~20s) until it is gone, then '
           'returns the settled screen. If the work takes longer than the cap '
           'it returns "still present" — just call it again. Use this instead '
@@ -308,7 +316,7 @@ void registerCoreTools(
             description:
                 'Substring of the element\'s identifier/label/text to '
                 'wait for the ABSENCE of (case-insensitive). For loading '
-                'screens pass the nudged identifier, e.g. "loading".',
+                'screens pass the nudged identifier, e.g. "$loadingIdentifier".',
           ),
           'timeout_ms': JsonSchema.number(
             description: 'Max wait in ms (default 20000, capped at 20000).',
@@ -360,7 +368,9 @@ void registerCoreTools(
       ),
       callback: (args, extra) async {
         try {
-          await connector.openDeepLink(args['route'] as String);
+          await connector.call(PinocchioExtensions.openDeepLink, {
+            'link': args['route'] as String,
+          });
           return session.buildResult('Navigated to ${args['route']}.');
         } catch (e) {
           return errorResult('navigate failed (route="${args['route']}"): $e');
@@ -375,7 +385,7 @@ void registerCoreTools(
       inputSchema: const ToolInputSchema(properties: {}),
       callback: (args, extra) async {
         try {
-          await connector.pressBackButton();
+          await connector.call(PinocchioExtensions.pressBackButton);
           return session.buildResult('Pressed back.');
         } catch (e) {
           return errorResult('back failed: $e');
@@ -402,7 +412,10 @@ void registerCoreTools(
             final e = await session.resolveUid(uid);
             await session.semAction(e.id!, 'showOnScreen');
           } else if (args['key'] != null || args['text'] != null) {
-            await connector.scrollToElement(buildMatcher(args));
+            await connector.call(
+              PinocchioExtensions.scrollTo,
+              buildMatcher(args),
+            );
           } else {
             return errorResult('scroll_to needs uid, key, or text.');
           }
@@ -439,7 +452,7 @@ Duration parseTimeout(
 /// also carries labels/identifiers the flat list omits). [q] must already be
 /// lower-cased. Powers `wait_for` / `wait_for_not`.
 Future<bool> screenContains(VmServiceConnector connector, String q) async {
-  final resp = await connector.getInteractiveElements();
+  final resp = await connector.call(PinocchioExtensions.interactiveElements);
   final els = ((resp['elements'] as List?) ?? const [])
       .cast<Map<String, dynamic>>();
   final inFlat = els.any(
@@ -449,7 +462,7 @@ Future<bool> screenContains(VmServiceConnector connector, String q) async {
   );
   if (inFlat) return true;
   try {
-    final tree = await connector.callCustomExtension('pinocchio.semanticsTree');
+    final tree = await connector.call(PinocchioExtensions.semanticsTree);
     return _treeContains((tree['tree'] as List?) ?? const [], q);
   } catch (_) {
     return false;
