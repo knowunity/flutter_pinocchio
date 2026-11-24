@@ -83,6 +83,17 @@ jobs:
           cd packages/pinocchio_flutter
           flutter test --no-pub
 
+      # Fails on any pub.dev validation warning (metadata, constraints, files).
+      - name: Publish dry-run for pinocchio_mcp
+        run: |
+          cd packages/pinocchio_mcp
+          dart pub publish --dry-run
+
+      - name: Publish dry-run for pinocchio_flutter
+        run: |
+          cd packages/pinocchio_flutter
+          flutter pub publish --dry-run
+
   analyze-min-version:
     name: Analyze (min supported Flutter/Dart)
     runs-on: ubuntu-latest

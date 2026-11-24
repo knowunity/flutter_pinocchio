@@ -1,5 +1,5 @@
 import 'package:args/args.dart';
-import 'package:pinocchio_mcp/src/server_options.dart';
+import 'package:pinocchio_mcp/pinocchio_mcp.dart';
 import 'package:test/test.dart';
 
 ServerConfig _resolve(List<String> args, [Map<String, String> env = const {}]) {

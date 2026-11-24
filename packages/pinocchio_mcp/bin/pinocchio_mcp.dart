@@ -1,9 +1,7 @@
 import 'dart:io';
 
 import 'package:args/args.dart';
-import 'package:pinocchio_mcp/src/mcp_server_runner.dart';
-import 'package:pinocchio_mcp/src/server_options.dart';
-import 'package:pinocchio_mcp/src/version.g.dart';
+import 'package:pinocchio_mcp/pinocchio_mcp.dart';
 
 ArgParser buildParser() {
   final parser = ArgParser()
