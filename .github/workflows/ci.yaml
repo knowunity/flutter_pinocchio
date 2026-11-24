@@ -35,11 +35,6 @@ jobs:
           cd packages/pinocchio_mcp
           dart pub get
 
-      - name: Install dependencies for pinocchio_cli
-        run: |
-          cd packages/pinocchio_cli
-          dart pub get
-
       - name: Install dependencies for pinocchio_flutter
         run: |
           cd packages/pinocchio_flutter
@@ -58,11 +53,6 @@ jobs:
           cd packages/pinocchio_mcp
           dart analyze --fatal-infos lib bin
 
-      - name: Analyze pinocchio_cli
-        run: |
-          cd packages/pinocchio_cli
-          dart analyze --fatal-infos lib bin
-
       - name: Analyze pinocchio_flutter
         run: |
           cd packages/pinocchio_flutter
@@ -71,11 +61,6 @@ jobs:
       - name: Check formatting for pinocchio_mcp
         run: |
           cd packages/pinocchio_mcp
-          dart format --set-exit-if-changed lib bin
-
-      - name: Check formatting for pinocchio_cli
-        run: |
-          cd packages/pinocchio_cli
           dart format --set-exit-if-changed lib bin
 
       - name: Check formatting for pinocchio_flutter
@@ -91,11 +76,6 @@ jobs:
       - name: Run tests for pinocchio_mcp
         run: |
           cd packages/pinocchio_mcp
-          dart test
-
-      - name: Run tests for pinocchio_cli
-        run: |
-          cd packages/pinocchio_cli
           dart test
 
       - name: Run tests for pinocchio_flutter
@@ -126,11 +106,6 @@ jobs:
           cd packages/pinocchio_mcp
           dart pub get
 
-      - name: Install dependencies for pinocchio_cli
-        run: |
-          cd packages/pinocchio_cli
-          dart pub get
-
       - name: Install dependencies for pinocchio_flutter
         run: |
           cd packages/pinocchio_flutter
@@ -141,11 +116,6 @@ jobs:
           cd packages/pinocchio_mcp
           dart analyze --fatal-infos lib bin
 
-      - name: Analyze pinocchio_cli
-        run: |
-          cd packages/pinocchio_cli
-          dart analyze --fatal-infos lib bin
-
       - name: Analyze pinocchio_flutter
         run: |
           cd packages/pinocchio_flutter
@@ -154,11 +124,6 @@ jobs:
       - name: Run tests for pinocchio_mcp
         run: |
           cd packages/pinocchio_mcp
-          dart test
-
-      - name: Run tests for pinocchio_cli
-        run: |
-          cd packages/pinocchio_cli
           dart test
 
       - name: Run tests for pinocchio_flutter

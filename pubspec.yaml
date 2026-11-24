@@ -6,7 +6,6 @@ environment:
 
 workspace:
   - packages/pinocchio_mcp
-  - packages/pinocchio_cli
   - packages/pinocchio_flutter
   - example
   - tool
