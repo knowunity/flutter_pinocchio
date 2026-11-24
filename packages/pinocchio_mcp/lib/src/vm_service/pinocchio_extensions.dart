@@ -24,8 +24,6 @@ abstract final class PinocchioExtensions {
   static const semanticsAction = 'pinocchio.semanticsAction';
   static const layoutHealth = 'pinocchio.layoutHealth';
   static const takeScreenshots = 'pinocchio.takeScreenshots';
-  static const startScreencast = 'pinocchio.startScreencast';
-  static const stopScreencast = 'pinocchio.stopScreencast';
 
   /// Every built-in extension name.
   static const all = [
@@ -45,8 +43,6 @@ abstract final class PinocchioExtensions {
     semanticsAction,
     layoutHealth,
     takeScreenshots,
-    startScreencast,
-    stopScreencast,
   ];
 }
 

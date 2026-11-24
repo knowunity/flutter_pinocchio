@@ -21,6 +21,4 @@ abstract final class PinocchioExtensionNames {
   static const semanticsAction = 'pinocchio.semanticsAction';
   static const layoutHealth = 'pinocchio.layoutHealth';
   static const takeScreenshots = 'pinocchio.takeScreenshots';
-  static const startScreencast = 'pinocchio.startScreencast';
-  static const stopScreencast = 'pinocchio.stopScreencast';
 }

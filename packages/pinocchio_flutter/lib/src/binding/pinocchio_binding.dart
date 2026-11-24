@@ -11,12 +11,9 @@ import 'package:pinocchio_flutter/src/binding/pinocchio_configuration.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
-import 'package:pinocchio_flutter/src/services/create_screencast_server.dart';
 import 'package:pinocchio_flutter/src/services/gesture_dispatcher.dart';
 import 'package:pinocchio_flutter/src/services/layout_error_sink.dart';
 import 'package:pinocchio_flutter/src/services/log_store.dart';
-import 'package:pinocchio_flutter/src/services/screencast_server.dart';
-import 'package:pinocchio_flutter/src/services/screencast_service.dart';
 import 'package:pinocchio_flutter/src/services/screenshot_service.dart';
 import 'package:pinocchio_flutter/src/services/scroll_simulator.dart';
 import 'package:pinocchio_flutter/src/services/text_input_simulator.dart';
@@ -52,7 +49,6 @@ class PinocchioBinding extends WidgetsFlutterBinding {
   late final ScreenshotService _screenshotService;
   late final ScrollSimulator _scrollSimulator;
   late final TextInputSimulator _textInputSimulator;
-  late final ScreencastServer _screencastServer;
   late final WidgetFinder _widgetFinder;
 
   /// Captures framework-reported overflow for `pinocchio.layoutHealth`. Chains
@@ -73,14 +69,6 @@ class PinocchioBinding extends WidgetsFlutterBinding {
     _gestureDispatcher = GestureDispatcher();
     _screenshotService = ScreenshotService(
       maxScreenshotSize: configuration.maxScreenshotSize,
-    );
-    _screencastServer = createScreencastServer(
-      screencastServiceFactory: ({Size? maxSize}) =>
-          ScreencastService(maxSize: maxSize),
-      viewportSizeProvider: () {
-        final renderView = renderViews.firstOrNull;
-        return renderView?.flutterView.physicalSize ?? Size.zero;
-      },
     );
     _scrollSimulator = ScrollSimulator(_gestureDispatcher, _widgetFinder);
     _textInputSimulator = TextInputSimulator(_widgetFinder);
@@ -106,10 +94,7 @@ class PinocchioBinding extends WidgetsFlutterBinding {
       textInputSimulator: _textInputSimulator,
       configuration: configuration,
     );
-    registerMediaExtensions(
-      screenshotService: _screenshotService,
-      screencastServer: _screencastServer,
-    );
+    registerMediaExtensions(screenshotService: _screenshotService);
     registerSemanticsExtensions(
       configuration: configuration,
       logStoreProvider: () => _logStore,
@@ -139,7 +124,6 @@ class PinocchioBinding extends WidgetsFlutterBinding {
   Future<void> reassembleApplication() async {
     _logStore?.clear();
     _layoutErrorSink.clear();
-    await _screencastServer.stopScreencast();
     return super.reassembleApplication();
   }
 }
