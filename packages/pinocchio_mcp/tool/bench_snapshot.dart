@@ -1,5 +1,3 @@
-// A command-line benchmark: printing results is the point.
-// ignore_for_file: avoid_print
 import 'package:logging/logging.dart' as logging;
 import 'package:pinocchio_mcp/src/fast/session.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';

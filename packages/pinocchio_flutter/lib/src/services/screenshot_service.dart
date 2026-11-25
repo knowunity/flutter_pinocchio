@@ -75,6 +75,8 @@ class ScreenshotService {
     required ui.FlutterView flutterView,
     required RenderView view,
   }) async {
+    // `layer` is @protected on RenderObject, but reading the root view's layer
+    // is the only way to rasterize the whole screen into an image.
     // ignore: invalid_use_of_protected_member
     if (view.debugNeedsPaint || view.layer == null) {
       debugPrint(
@@ -86,6 +88,7 @@ class ScreenshotService {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
 
+    // Same @protected `layer` read as above.
     // ignore: invalid_use_of_protected_member
     final layer = view.layer;
     if (layer == null) {

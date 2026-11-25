@@ -18,11 +18,7 @@ void main() {
         addTearDown(controller.dispose);
 
         await tester.pumpWidget(
-          _buildItemsApp(
-            controller: controller,
-            itemCount: 20,
-            itemExtent: 80,
-          ),
+          _buildItemsApp(controller: controller, itemCount: 20, itemExtent: 80),
         );
 
         final simulator = ScrollSimulator(

@@ -1,4 +1,4 @@
-library pinocchio_flutter;
+library;
 
 export 'src/binding/pinocchio_binding.dart';
 export 'src/binding/pinocchio_configuration.dart';

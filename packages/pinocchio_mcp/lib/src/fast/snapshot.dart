@@ -227,8 +227,9 @@ List<Entry> collapseOverlapping(List<Entry> raw) {
       out.add(e);
       continue;
     }
-    if ((roleRank[e.role] ?? 0) > (roleRank[home.role] ?? 0))
+    if ((roleRank[e.role] ?? 0) > (roleRank[home.role] ?? 0)) {
       home.role = e.role;
+    }
     if (e.name.length > home.name.length) home.name = e.name;
     if (e.value.isNotEmpty && home.value.isEmpty) home.value = e.value;
     home.identifier ??= e.identifier;

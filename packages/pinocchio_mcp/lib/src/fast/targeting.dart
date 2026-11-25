@@ -70,7 +70,7 @@ extension FastTargeting on FastSession {
     final resp = await connector.call(PinocchioExtensions.semanticsAction, {
       'id': '$id',
       'action': action,
-      if (text != null) 'text': text,
+      'text': ?text,
     });
     if (resp['status'] != 'Success') {
       throw StateError(

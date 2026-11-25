@@ -1,6 +1,3 @@
-// Reads the root semantics node via pipelineOwner, mirroring the production
-// extension (which suppresses the same deprecation).
-// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinocchio_flutter/src/binding/extensions/layout_health_extension.dart';
@@ -68,8 +65,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('overflow is harvested from the error sink (no recompute)',
-        (tester) async {
+    testWidgets('overflow is harvested from the error sink (no recompute)', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: SizedBox.shrink())),
@@ -92,8 +90,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('off-screen tappable element is flagged with its uid',
-        (tester) async {
+    testWidgets('off-screen tappable element is flagged with its uid', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
@@ -111,7 +110,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final issue = collectFor(tester).singleWhere((i) => i.type == 'offscreen');
+      final issue = collectFor(
+        tester,
+      ).singleWhere((i) => i.type == 'offscreen');
       expect(issue.severity, 'high');
       expect(issue.label, 'Hidden CTA');
       expect(issue.uid, isNotNull);
@@ -119,8 +120,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('on-screen tappable element is NOT flagged off-screen',
-        (tester) async {
+    testWidgets('on-screen tappable element is NOT flagged off-screen', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
@@ -138,8 +140,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('opacity-0 content is flagged invisible (zerosize)',
-        (tester) async {
+    testWidgets('opacity-0 content is flagged invisible (zerosize)', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
@@ -167,8 +170,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('truncated text is detected via didExceedMaxLines',
-        (tester) async {
+    testWidgets('truncated text is detected via didExceedMaxLines', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         const MaterialApp(
@@ -194,8 +198,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('crashed: a RenderErrorBox is reported first, high severity',
-        (tester) async {
+    testWidgets('crashed: a RenderErrorBox is reported first, high severity', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         Directionality(
@@ -211,8 +216,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a tap target cut by a non-scroll clip is flagged clipped',
-        (tester) async {
+    testWidgets('a tap target cut by a non-scroll clip is flagged clipped', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
@@ -250,8 +256,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a tap target that fits inside a rounded clip is NOT clipped',
-        (tester) async {
+    testWidgets('a tap target that fits inside a rounded clip is NOT clipped', (
+      tester,
+    ) async {
       // ClipRRect (rounded card) whose child fits — the common case; must not
       // false-positive on corner rounding.
       final handle = tester.ensureSemantics();
@@ -282,8 +289,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a clipped IMAGE is NOT flagged (cover-crop is by design)',
-        (tester) async {
+    testWidgets('a clipped IMAGE is NOT flagged (cover-crop is by design)', (
+      tester,
+    ) async {
       // Same geometry as the clipped-button test, but the cut element is an
       // Image (a tap target via GestureDetector). Images are routinely clipped
       // by design, so this must not be flagged. Reproduces the Gate-5
@@ -324,8 +332,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a carousel item clipped along the scroll axis is NOT clipped',
-        (tester) async {
+    testWidgets('a carousel item clipped along the scroll axis is NOT clipped', (
+      tester,
+    ) async {
       // A horizontal ListView inside a ClipRect narrower than its content: the
       // item straddling the right edge is cut on the SCROLL axis — expected, the
       // user scrolls to it. Reproduces the Gate-5 horizontal-pill false positive.
@@ -363,8 +372,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('an opacity-0 layer with no tap target is NOT flagged',
-        (tester) async {
+    testWidgets('an opacity-0 layer with no tap target is NOT flagged', (
+      tester,
+    ) async {
       // A purely decorative opacity-0 wrapper (an animation/transition layer) —
       // common on every screen; must not be flagged. Only a hidden TAP TARGET
       // counts (covered by the opacity-0 button test above).
@@ -387,58 +397,63 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('overlapping tap targets are flagged only with include_overlap',
-        (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Stack(
-              children: [
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  child: SizedBox(
-                    width: 100,
-                    height: 60,
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      child: const Text('A'),
+    testWidgets(
+      'overlapping tap targets are flagged only with include_overlap',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    child: SizedBox(
+                      width: 100,
+                      height: 60,
+                      child: ElevatedButton(
+                        onPressed: () {},
+                        child: const Text('A'),
+                      ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 50,
-                  top: 0,
-                  child: SizedBox(
-                    width: 100,
-                    height: 60,
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      child: const Text('B'),
+                  Positioned(
+                    left: 50,
+                    top: 0,
+                    child: SizedBox(
+                      width: 100,
+                      height: 60,
+                      child: ElevatedButton(
+                        onPressed: () {},
+                        child: const Text('B'),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Default report stays free of the noisy detector.
-      expect(collectFor(tester).where((i) => i.type == 'overlap'), isEmpty);
+        // Default report stays free of the noisy detector.
+        expect(collectFor(tester).where((i) => i.type == 'overlap'), isEmpty);
 
-      final issue = collectFor(tester, includeOverlap: true)
-          .singleWhere((i) => i.type == 'overlap');
-      expect(issue.severity, 'medium');
-      expect(issue.uid, isNotNull);
-      expect(issue.detail, contains('overlaps'));
-      handle.dispose();
-    });
+        final issue = collectFor(
+          tester,
+          includeOverlap: true,
+        ).singleWhere((i) => i.type == 'overlap');
+        expect(issue.severity, 'medium');
+        expect(issue.uid, isNotNull);
+        expect(issue.detail, contains('overlaps'));
+        handle.dispose();
+      },
+    );
 
-    testWidgets('a tap target nested in a tappable parent is NOT overlap',
-        (tester) async {
+    testWidgets('a tap target nested in a tappable parent is NOT overlap', (
+      tester,
+    ) async {
       // A button inside a tappable card legitimately overlaps it — the
       // ancestor/descendant exclusion must suppress this.
       final handle = tester.ensureSemantics();
@@ -467,14 +482,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        collectFor(tester, includeOverlap: true).where((i) => i.type == 'overlap'),
+        collectFor(
+          tester,
+          includeOverlap: true,
+        ).where((i) => i.type == 'overlap'),
         isEmpty,
       );
       handle.dispose();
     });
 
-    testWidgets('scrolled-away list items are NOT flagged off-screen',
-        (tester) async {
+    testWidgets('scrolled-away list items are NOT flagged off-screen', (
+      tester,
+    ) async {
       // The framework marks below-the-fold list items hidden; they are
       // scrolled away (expected), not positioned off-screen (a bug).
       final handle = tester.ensureSemantics();
@@ -498,8 +517,9 @@ void main() {
 
     // Gate 5 — defect harness: a single screen with known defects must report
     // exactly those, and known-good content must add no false positives.
-    testWidgets('defect harness reports exactly the planted defects',
-        (tester) async {
+    testWidgets('defect harness reports exactly the planted defects', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
@@ -568,8 +588,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('countByType always carries the full stable shape',
-        (tester) async {
+    testWidgets('countByType always carries the full stable shape', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: SizedBox.shrink())),

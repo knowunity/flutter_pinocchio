@@ -1,0 +1,14 @@
+# Shared by every workspace member. A member's own analysis_options.yaml
+# should include this file rather than replace it.
+include: package:lints/recommended.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    - avoid_dynamic_calls
+    - unnecessary_ignore

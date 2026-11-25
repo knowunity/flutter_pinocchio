@@ -88,7 +88,7 @@ class ScreenshotArchive {
         'seq': seq,
         'timestampMs': DateTime.now().millisecondsSinceEpoch,
         'action': action,
-        if (route != null) 'route': route,
+        'route': ?route,
         'views': views,
       });
       File(

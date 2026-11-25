@@ -209,8 +209,9 @@ void registerCoreTools(McpServer server, ToolRunner runner) {
             args['submit_key'] != null ||
             args['submit_label'] != null ||
             args['submit_text'] != null;
-        if (!hasSubmit)
+        if (!hasSubmit) {
           return conn.buildResult('Typed into ${describeTarget(args)}.');
+        }
 
         try {
           final submitUid = parseUid(args['submit_uid']);

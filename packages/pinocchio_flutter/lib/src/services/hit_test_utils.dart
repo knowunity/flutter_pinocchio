@@ -40,6 +40,7 @@ bool isElementHittable(Element element) {
 
     return false;
   } catch (_) {
+    // Not laid out yet, or detached mid-frame: treat it as not hittable.
     return false;
   }
 }

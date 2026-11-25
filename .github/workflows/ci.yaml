@@ -51,27 +51,42 @@ jobs:
       - name: Analyze pinocchio_mcp
         run: |
           cd packages/pinocchio_mcp
-          dart analyze --fatal-infos lib bin
+          dart analyze --fatal-infos lib bin test tool
 
       - name: Analyze pinocchio_flutter
         run: |
           cd packages/pinocchio_flutter
-          flutter analyze --fatal-infos lib
+          flutter analyze --fatal-infos lib test
+
+      - name: Analyze example
+        run: |
+          cd example
+          flutter analyze --fatal-infos .
+
+      - name: Analyze tool
+        run: |
+          cd tool
+          dart analyze --fatal-infos .
 
       - name: Check formatting for pinocchio_mcp
         run: |
           cd packages/pinocchio_mcp
-          dart format --set-exit-if-changed lib bin
+          dart format --set-exit-if-changed lib bin test tool
 
       - name: Check formatting for pinocchio_flutter
         run: |
           cd packages/pinocchio_flutter
-          dart format --set-exit-if-changed lib
+          dart format --set-exit-if-changed lib test
 
       - name: Check formatting for tool
         run: |
           cd tool
           dart format --set-exit-if-changed .
+
+      - name: Check formatting for example
+        run: |
+          cd example
+          dart format --set-exit-if-changed lib
 
       - name: Run tests for pinocchio_mcp
         run: |
@@ -125,12 +140,12 @@ jobs:
       - name: Analyze pinocchio_mcp
         run: |
           cd packages/pinocchio_mcp
-          dart analyze --fatal-infos lib bin
+          dart analyze --fatal-infos lib bin test tool
 
       - name: Analyze pinocchio_flutter
         run: |
           cd packages/pinocchio_flutter
-          flutter analyze --fatal-infos lib
+          flutter analyze --fatal-infos lib test
 
       - name: Run tests for pinocchio_mcp
         run: |

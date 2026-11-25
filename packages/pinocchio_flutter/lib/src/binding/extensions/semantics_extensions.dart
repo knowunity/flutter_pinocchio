@@ -257,7 +257,7 @@ Map<String, dynamic> _describeSemanticsNode(
     // (a bug)". Kept off the `state` list so the snapshot grammar is unchanged.
     if (data.hasFlag(SemanticsFlag.isHidden)) 'hidden': true,
     if (data.identifier.isNotEmpty) 'identifier': data.identifier,
-    if (keys[node.id] case final key?) 'key': key,
+    'key': ?keys[node.id],
     if (data.label.isNotEmpty) 'label': data.label,
     if (data.value.isNotEmpty) 'value': data.value,
     if (data.hint.isNotEmpty) 'hint': data.hint,

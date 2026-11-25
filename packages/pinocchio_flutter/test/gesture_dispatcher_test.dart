@@ -14,23 +14,28 @@ void main() {
       timeout: _timeout,
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: Center(child: Text('Hello')))),
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
         );
 
         final events = <PointerEvent>[];
         GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
         addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
         );
 
         final dispatcher = GestureDispatcher();
-        await tester.runAsync(() => dispatcher.longPress(
-              const CoordinatesMatcher(100, 100),
-              WidgetFinder(),
-              const PinocchioConfiguration(),
-              duration: const Duration(milliseconds: 50),
-            ));
+        await tester.runAsync(
+          () => dispatcher.longPress(
+            const CoordinatesMatcher(100, 100),
+            WidgetFinder(),
+            const PinocchioConfiguration(),
+            duration: const Duration(milliseconds: 50),
+          ),
+        );
         await tester.pump();
 
         expect(events, isNotEmpty, reason: 'Should have dispatched events');
@@ -61,23 +66,28 @@ void main() {
       timeout: _timeout,
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: Center(child: Text('Hello')))),
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
         );
 
         final events = <PointerEvent>[];
         GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
         addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
         );
 
         final dispatcher = GestureDispatcher();
-        await tester.runAsync(() => dispatcher.longPress(
-              const CoordinatesMatcher(100, 100),
-              WidgetFinder(),
-              const PinocchioConfiguration(),
-              duration: const Duration(milliseconds: 50),
-            ));
+        await tester.runAsync(
+          () => dispatcher.longPress(
+            const CoordinatesMatcher(100, 100),
+            WidgetFinder(),
+            const PinocchioConfiguration(),
+            duration: const Duration(milliseconds: 50),
+          ),
+        );
         await tester.pump();
 
         final removedEvents = events.whereType<PointerRemovedEvent>().toList();
@@ -85,7 +95,8 @@ void main() {
         expect(
           removedEvents,
           hasLength(1),
-          reason: 'Long press should send exactly one PointerRemovedEvent to '
+          reason:
+              'Long press should send exactly one PointerRemovedEvent to '
               'properly clean up pointer state',
         );
       },
@@ -98,23 +109,28 @@ void main() {
       timeout: _timeout,
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: Center(child: Text('Hello')))),
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
         );
 
         final events = <PointerEvent>[];
         GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
         addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
         );
 
         final dispatcher = GestureDispatcher();
         // runAsync escapes fake-async so Future.delayed resolves
-        await tester.runAsync(() => dispatcher.tap(
-              const CoordinatesMatcher(100, 100),
-              WidgetFinder(),
-              const PinocchioConfiguration(),
-            ));
+        await tester.runAsync(
+          () => dispatcher.tap(
+            const CoordinatesMatcher(100, 100),
+            WidgetFinder(),
+            const PinocchioConfiguration(),
+          ),
+        );
         await tester.pump();
 
         expect(events, isNotEmpty, reason: 'Should have dispatched events');
@@ -123,7 +139,8 @@ void main() {
           expect(
             event.device,
             isNot(equals(0)),
-            reason: '${event.runtimeType} should use a unique device id, '
+            reason:
+                '${event.runtimeType} should use a unique device id, '
                 'not 0 which is the real macOS mouse',
           );
         }
@@ -135,32 +152,39 @@ void main() {
       timeout: _timeout,
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: Center(child: Text('Hello')))),
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
         );
 
         final events = <PointerEvent>[];
         GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
         addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
         );
 
         final dispatcher = GestureDispatcher();
 
         // First tap
-        await tester.runAsync(() => dispatcher.tap(
-              const CoordinatesMatcher(100, 100),
-              WidgetFinder(),
-              const PinocchioConfiguration(),
-            ));
+        await tester.runAsync(
+          () => dispatcher.tap(
+            const CoordinatesMatcher(100, 100),
+            WidgetFinder(),
+            const PinocchioConfiguration(),
+          ),
+        );
         await tester.pump();
 
         // Second tap
-        await tester.runAsync(() => dispatcher.tap(
-              const CoordinatesMatcher(200, 200),
-              WidgetFinder(),
-              const PinocchioConfiguration(),
-            ));
+        await tester.runAsync(
+          () => dispatcher.tap(
+            const CoordinatesMatcher(200, 200),
+            WidgetFinder(),
+            const PinocchioConfiguration(),
+          ),
+        );
         await tester.pump();
 
         final removedEvents = events.whereType<PointerRemovedEvent>().toList();
@@ -168,7 +192,8 @@ void main() {
         expect(
           removedEvents,
           hasLength(2),
-          reason: 'Each tap should send a PointerRemovedEvent to properly '
+          reason:
+              'Each tap should send a PointerRemovedEvent to properly '
               'clean up pointer state',
         );
       },
@@ -179,14 +204,17 @@ void main() {
       timeout: _timeout,
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: Center(child: Text('Hello')))),
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
         );
 
         final events = <PointerEvent>[];
         GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
         addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
         );
 
         final dispatcher = GestureDispatcher();
@@ -201,7 +229,8 @@ void main() {
           expect(
             event.device,
             isNot(equals(0)),
-            reason: '${event.runtimeType} should use a unique device id, '
+            reason:
+                '${event.runtimeType} should use a unique device id, '
                 'not 0 which is the real macOS mouse',
           );
         }
@@ -213,14 +242,17 @@ void main() {
       timeout: _timeout,
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: Center(child: Text('Hello')))),
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
         );
 
         final events = <PointerEvent>[];
         GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
         addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
         );
 
         final dispatcher = GestureDispatcher();
@@ -234,7 +266,8 @@ void main() {
         expect(
           removedEvents,
           hasLength(1),
-          reason: 'A drag should send exactly one PointerRemovedEvent to '
+          reason:
+              'A drag should send exactly one PointerRemovedEvent to '
               'properly clean up pointer state',
         );
       },
@@ -245,22 +278,27 @@ void main() {
       timeout: _timeout,
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: Center(child: Text('Hello')))),
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
         );
 
         final events = <PointerEvent>[];
         GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
         addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
         );
 
         final dispatcher = GestureDispatcher();
-        await tester.runAsync(() => dispatcher.doubleTap(
-              const CoordinatesMatcher(100, 100),
-              WidgetFinder(),
-              const PinocchioConfiguration(),
-            ));
+        await tester.runAsync(
+          () => dispatcher.doubleTap(
+            const CoordinatesMatcher(100, 100),
+            WidgetFinder(),
+            const PinocchioConfiguration(),
+          ),
+        );
         await tester.pump();
 
         // Two taps = 2x (Added, Down, Up, Removed)
@@ -268,16 +306,28 @@ void main() {
         final upEvents = events.whereType<PointerUpEvent>().toList();
         final removedEvents = events.whereType<PointerRemovedEvent>().toList();
 
-        expect(downEvents, hasLength(2),
-            reason: 'Double tap should have 2 PointerDownEvents');
-        expect(upEvents, hasLength(2),
-            reason: 'Double tap should have 2 PointerUpEvents');
-        expect(removedEvents, hasLength(2),
-            reason: 'Double tap should have 2 PointerRemovedEvents');
+        expect(
+          downEvents,
+          hasLength(2),
+          reason: 'Double tap should have 2 PointerDownEvents',
+        );
+        expect(
+          upEvents,
+          hasLength(2),
+          reason: 'Double tap should have 2 PointerUpEvents',
+        );
+        expect(
+          removedEvents,
+          hasLength(2),
+          reason: 'Double tap should have 2 PointerRemovedEvents',
+        );
 
         // Each tap should use a different pointer ID
-        expect(downEvents[0].pointer, isNot(equals(downEvents[1].pointer)),
-            reason: 'Each tap should use a unique pointer ID');
+        expect(
+          downEvents[0].pointer,
+          isNot(equals(downEvents[1].pointer)),
+          reason: 'Each tap should use a unique pointer ID',
+        );
 
         // All events should use non-zero device ID
         for (final event in events) {
@@ -318,7 +368,8 @@ void main() {
             ),
           ),
           throwsA(isA<AssertionError>()),
-          reason: 'Duplicate PointerAddedEvent(kind: mouse, device: 0) should '
+          reason:
+              'Duplicate PointerAddedEvent(kind: mouse, device: 0) should '
               'trigger an assertion in MouseTracker — this is why '
               'GestureDispatcher must use a unique device id',
         );
@@ -327,210 +378,202 @@ void main() {
   });
 
   group('GestureDispatcher - swipe', () {
-    testWidgets(
-      'swipe left computes correct end offset',
-      timeout: _timeout,
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: SizedBox(
-                  key: const ValueKey('target'),
-                  width: 200,
-                  height: 200,
-                  child: const Text('Swipe me'),
-                ),
+    testWidgets('swipe left computes correct end offset', timeout: _timeout, (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                key: const ValueKey('target'),
+                width: 200,
+                height: 200,
+                child: const Text('Swipe me'),
               ),
             ),
           ),
-        );
+        ),
+      );
 
-        final events = <PointerEvent>[];
-        GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
-        addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
-        );
+      final events = <PointerEvent>[];
+      GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
+      addTearDown(
+        () =>
+            GestureBinding.instance.pointerRouter.removeGlobalRoute(events.add),
+      );
 
-        final dispatcher = GestureDispatcher();
-        await tester.runAsync(
-          () => dispatcher.swipe(
-            const KeyMatcher('target'),
-            WidgetFinder(),
-            const PinocchioConfiguration(),
-            direction: 'left',
-            distance: 100.0,
-          ),
-        );
-        await tester.pump();
+      final dispatcher = GestureDispatcher();
+      await tester.runAsync(
+        () => dispatcher.swipe(
+          const KeyMatcher('target'),
+          WidgetFinder(),
+          const PinocchioConfiguration(),
+          direction: 'left',
+          distance: 100.0,
+        ),
+      );
+      await tester.pump();
 
-        expect(events, isNotEmpty);
-        final downEvent = events.whereType<PointerDownEvent>().first;
-        final upEvent = events.whereType<PointerUpEvent>().first;
+      expect(events, isNotEmpty);
+      final downEvent = events.whereType<PointerDownEvent>().first;
+      final upEvent = events.whereType<PointerUpEvent>().first;
 
-        // Swipe left means end.dx < start.dx, dy stays the same
-        expect(upEvent.position.dx, lessThan(downEvent.position.dx));
-        expect(
-          (downEvent.position.dx - upEvent.position.dx).round(),
-          equals(100),
-        );
-        expect(upEvent.position.dy, closeTo(downEvent.position.dy, 0.1));
-      },
-    );
+      // Swipe left means end.dx < start.dx, dy stays the same
+      expect(upEvent.position.dx, lessThan(downEvent.position.dx));
+      expect(
+        (downEvent.position.dx - upEvent.position.dx).round(),
+        equals(100),
+      );
+      expect(upEvent.position.dy, closeTo(downEvent.position.dy, 0.1));
+    });
 
-    testWidgets(
-      'swipe right computes correct end offset',
-      timeout: _timeout,
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: SizedBox(
-                  key: const ValueKey('target'),
-                  width: 200,
-                  height: 200,
-                  child: const Text('Swipe me'),
-                ),
+    testWidgets('swipe right computes correct end offset', timeout: _timeout, (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                key: const ValueKey('target'),
+                width: 200,
+                height: 200,
+                child: const Text('Swipe me'),
               ),
             ),
           ),
-        );
+        ),
+      );
 
-        final events = <PointerEvent>[];
-        GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
-        addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
-        );
+      final events = <PointerEvent>[];
+      GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
+      addTearDown(
+        () =>
+            GestureBinding.instance.pointerRouter.removeGlobalRoute(events.add),
+      );
 
-        final dispatcher = GestureDispatcher();
-        await tester.runAsync(
-          () => dispatcher.swipe(
-            const KeyMatcher('target'),
-            WidgetFinder(),
-            const PinocchioConfiguration(),
-            direction: 'right',
-            distance: 150.0,
-          ),
-        );
-        await tester.pump();
+      final dispatcher = GestureDispatcher();
+      await tester.runAsync(
+        () => dispatcher.swipe(
+          const KeyMatcher('target'),
+          WidgetFinder(),
+          const PinocchioConfiguration(),
+          direction: 'right',
+          distance: 150.0,
+        ),
+      );
+      await tester.pump();
 
-        expect(events, isNotEmpty);
-        final downEvent = events.whereType<PointerDownEvent>().first;
-        final upEvent = events.whereType<PointerUpEvent>().first;
+      expect(events, isNotEmpty);
+      final downEvent = events.whereType<PointerDownEvent>().first;
+      final upEvent = events.whereType<PointerUpEvent>().first;
 
-        expect(upEvent.position.dx, greaterThan(downEvent.position.dx));
-        expect(
-          (upEvent.position.dx - downEvent.position.dx).round(),
-          equals(150),
-        );
-        expect(upEvent.position.dy, closeTo(downEvent.position.dy, 0.1));
-      },
-    );
+      expect(upEvent.position.dx, greaterThan(downEvent.position.dx));
+      expect(
+        (upEvent.position.dx - downEvent.position.dx).round(),
+        equals(150),
+      );
+      expect(upEvent.position.dy, closeTo(downEvent.position.dy, 0.1));
+    });
 
-    testWidgets(
-      'swipe up computes correct end offset',
-      timeout: _timeout,
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: SizedBox(
-                  key: const ValueKey('target'),
-                  width: 200,
-                  height: 200,
-                  child: const Text('Swipe me'),
-                ),
+    testWidgets('swipe up computes correct end offset', timeout: _timeout, (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                key: const ValueKey('target'),
+                width: 200,
+                height: 200,
+                child: const Text('Swipe me'),
               ),
             ),
           ),
-        );
+        ),
+      );
 
-        final events = <PointerEvent>[];
-        GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
-        addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
-        );
+      final events = <PointerEvent>[];
+      GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
+      addTearDown(
+        () =>
+            GestureBinding.instance.pointerRouter.removeGlobalRoute(events.add),
+      );
 
-        final dispatcher = GestureDispatcher();
-        await tester.runAsync(
-          () => dispatcher.swipe(
-            const KeyMatcher('target'),
-            WidgetFinder(),
-            const PinocchioConfiguration(),
-            direction: 'up',
-            distance: 100.0,
-          ),
-        );
-        await tester.pump();
+      final dispatcher = GestureDispatcher();
+      await tester.runAsync(
+        () => dispatcher.swipe(
+          const KeyMatcher('target'),
+          WidgetFinder(),
+          const PinocchioConfiguration(),
+          direction: 'up',
+          distance: 100.0,
+        ),
+      );
+      await tester.pump();
 
-        expect(events, isNotEmpty);
-        final downEvent = events.whereType<PointerDownEvent>().first;
-        final upEvent = events.whereType<PointerUpEvent>().first;
+      expect(events, isNotEmpty);
+      final downEvent = events.whereType<PointerDownEvent>().first;
+      final upEvent = events.whereType<PointerUpEvent>().first;
 
-        expect(upEvent.position.dy, lessThan(downEvent.position.dy));
-        expect(
-          (downEvent.position.dy - upEvent.position.dy).round(),
-          equals(100),
-        );
-        expect(upEvent.position.dx, closeTo(downEvent.position.dx, 0.1));
-      },
-    );
+      expect(upEvent.position.dy, lessThan(downEvent.position.dy));
+      expect(
+        (downEvent.position.dy - upEvent.position.dy).round(),
+        equals(100),
+      );
+      expect(upEvent.position.dx, closeTo(downEvent.position.dx, 0.1));
+    });
 
-    testWidgets(
-      'swipe down computes correct end offset',
-      timeout: _timeout,
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: SizedBox(
-                  key: const ValueKey('target'),
-                  width: 200,
-                  height: 200,
-                  child: const Text('Swipe me'),
-                ),
+    testWidgets('swipe down computes correct end offset', timeout: _timeout, (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                key: const ValueKey('target'),
+                width: 200,
+                height: 200,
+                child: const Text('Swipe me'),
               ),
             ),
           ),
-        );
+        ),
+      );
 
-        final events = <PointerEvent>[];
-        GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
-        addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
-        );
+      final events = <PointerEvent>[];
+      GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
+      addTearDown(
+        () =>
+            GestureBinding.instance.pointerRouter.removeGlobalRoute(events.add),
+      );
 
-        final dispatcher = GestureDispatcher();
-        await tester.runAsync(
-          () => dispatcher.swipe(
-            const KeyMatcher('target'),
-            WidgetFinder(),
-            const PinocchioConfiguration(),
-            direction: 'down',
-            distance: 100.0,
-          ),
-        );
-        await tester.pump();
+      final dispatcher = GestureDispatcher();
+      await tester.runAsync(
+        () => dispatcher.swipe(
+          const KeyMatcher('target'),
+          WidgetFinder(),
+          const PinocchioConfiguration(),
+          direction: 'down',
+          distance: 100.0,
+        ),
+      );
+      await tester.pump();
 
-        expect(events, isNotEmpty);
-        final downEvent = events.whereType<PointerDownEvent>().first;
-        final upEvent = events.whereType<PointerUpEvent>().first;
+      expect(events, isNotEmpty);
+      final downEvent = events.whereType<PointerDownEvent>().first;
+      final upEvent = events.whereType<PointerUpEvent>().first;
 
-        expect(upEvent.position.dy, greaterThan(downEvent.position.dy));
-        expect(
-          (upEvent.position.dy - downEvent.position.dy).round(),
-          equals(100),
-        );
-        expect(upEvent.position.dx, closeTo(downEvent.position.dx, 0.1));
-      },
-    );
+      expect(upEvent.position.dy, greaterThan(downEvent.position.dy));
+      expect(
+        (upEvent.position.dy - downEvent.position.dy).round(),
+        equals(100),
+      );
+      expect(upEvent.position.dx, closeTo(downEvent.position.dx, 0.1));
+    });
 
     testWidgets(
       'swipe with invalid direction throws ArgumentError',
@@ -604,14 +647,17 @@ void main() {
       timeout: _timeout,
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: Center(child: Text('Hello')))),
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
         );
 
         final events = <PointerEvent>[];
         GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
         addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
         );
 
         final dispatcher = GestureDispatcher();
@@ -665,14 +711,17 @@ void main() {
       timeout: _timeout,
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: Center(child: Text('Hello')))),
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
         );
 
         final events = <PointerEvent>[];
         GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
         addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
         );
 
         final dispatcher = GestureDispatcher();
@@ -694,8 +743,8 @@ void main() {
         final startDist =
             (downEvents[1].position.dx - downEvents[0].position.dx).abs();
         // End distance should be 200 (scale 2.0)
-        final endDist =
-            (upEvents[1].position.dx - upEvents[0].position.dx).abs();
+        final endDist = (upEvents[1].position.dx - upEvents[0].position.dx)
+            .abs();
 
         expect(
           startDist.round(),
@@ -715,14 +764,17 @@ void main() {
       timeout: _timeout,
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: Center(child: Text('Hello')))),
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
         );
 
         final events = <PointerEvent>[];
         GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
         addTearDown(
-          () => GestureBinding.instance.pointerRouter
-              .removeGlobalRoute(events.add),
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
         );
 
         final dispatcher = GestureDispatcher();
@@ -742,8 +794,8 @@ void main() {
 
         final startDist =
             (downEvents[1].position.dx - downEvents[0].position.dx).abs();
-        final endDist =
-            (upEvents[1].position.dx - upEvents[0].position.dx).abs();
+        final endDist = (upEvents[1].position.dx - upEvents[0].position.dx)
+            .abs();
 
         expect(
           startDist.round(),

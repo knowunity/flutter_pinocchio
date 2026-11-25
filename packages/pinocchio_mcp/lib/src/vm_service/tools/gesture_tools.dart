@@ -165,7 +165,7 @@ void registerGestureTools(McpServer server, ToolRunner runner) {
         await connector.call(PinocchioExtensions.pinchZoom, {
           ...m,
           'scale': scale,
-          if (startDistance != null) 'startDistance': startDistance,
+          'startDistance': ?startDistance,
         });
         return conn.buildResult('Pinch zoomed ${describeTarget(args)}.');
       }),

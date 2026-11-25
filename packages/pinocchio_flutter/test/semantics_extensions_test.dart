@@ -18,8 +18,9 @@ List<Map<String, dynamic>> _flatten(Map<String, dynamic> node) {
 
 void main() {
   group('describeSemanticsNodeForTest', () {
-    testWidgets('maps roles, states, and actions for common controls',
-        (tester) async {
+    testWidgets('maps roles, states, and actions for common controls', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       var checked = false;
 
@@ -29,10 +30,7 @@ void main() {
             body: Column(
               children: [
                 const Text('Heading', semanticsLabel: 'Heading'),
-                ElevatedButton(
-                  onPressed: () {},
-                  child: const Text('Submit'),
-                ),
+                ElevatedButton(onPressed: () {}, child: const Text('Submit')),
                 const TextField(
                   decoration: InputDecoration(labelText: 'Email'),
                 ),
@@ -72,8 +70,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('disabled control surfaces the disabled state',
-        (tester) async {
+    testWidgets('disabled control surfaces the disabled state', (tester) async {
       final handle = tester.ensureSemantics();
 
       await tester.pumpWidget(
@@ -101,8 +98,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('dpr pre-scale converts physical rects to logical points',
-        (tester) async {
+    testWidgets('dpr pre-scale converts physical rects to logical points', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
 
       await tester.pumpWidget(

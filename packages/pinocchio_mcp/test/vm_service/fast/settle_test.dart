@@ -10,7 +10,7 @@ void main() {
       List<Map<String, dynamic>> children = const [],
     ]) => {
       'role': role,
-      if (key != null) 'key': key,
+      'key': ?key,
       'label': label,
       'rect': [0, 0, 10, 10],
       'children': children,

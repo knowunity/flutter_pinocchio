@@ -515,6 +515,8 @@ Rect? _globalRect(RenderObject node) {
   try {
     return node.localToGlobal(Offset.zero) & node.size;
   } catch (_) {
+    // An ancestor can be mid-layout or detached even when this node looks
+    // ready; skip the node rather than fail the whole layout check.
     return null;
   }
 }

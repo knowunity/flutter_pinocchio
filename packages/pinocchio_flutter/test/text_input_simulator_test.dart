@@ -41,57 +41,57 @@ void main() {
       expect(controller.selection, const TextSelection.collapsed(offset: 5));
     });
 
-    testWidgets('triggers TextFormField onChanged and validator updates by key',
-        (
-      WidgetTester tester,
-    ) async {
-      final controller = TextEditingController(text: 'seed-email');
-      String changedValue = '';
+    testWidgets(
+      'triggers TextFormField onChanged and validator updates by key',
+      (WidgetTester tester) async {
+        final controller = TextEditingController(text: 'seed-email');
+        String changedValue = '';
 
-      addTearDown(controller.dispose);
+        addTearDown(controller.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Form(
-              autovalidateMode: AutovalidateMode.always,
-              child: TextFormField(
-                key: const ValueKey('email_field'),
-                controller: controller,
-                validator: (value) {
-                  if (value == null || !value.contains('@')) {
-                    return 'invalid email';
-                  }
-                  return null;
-                },
-                onChanged: (value) => changedValue = value,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Form(
+                autovalidateMode: AutovalidateMode.always,
+                child: TextFormField(
+                  key: const ValueKey('email_field'),
+                  controller: controller,
+                  validator: (value) {
+                    if (value == null || !value.contains('@')) {
+                      return 'invalid email';
+                    }
+                    return null;
+                  },
+                  onChanged: (value) => changedValue = value,
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      final simulator = TextInputSimulator(WidgetFinder());
-      await simulator.enterText(
-        const KeyMatcher('email_field'),
-        'invalid-email',
-        configuration,
-      );
-      await tester.pump();
+        final simulator = TextInputSimulator(WidgetFinder());
+        await simulator.enterText(
+          const KeyMatcher('email_field'),
+          'invalid-email',
+          configuration,
+        );
+        await tester.pump();
 
-      expect(changedValue, 'invalid-email');
-      expect(find.text('invalid email'), findsOneWidget);
+        expect(changedValue, 'invalid-email');
+        expect(find.text('invalid email'), findsOneWidget);
 
-      await simulator.enterText(
-        const KeyMatcher('email_field'),
-        'valid@example.com',
-        configuration,
-      );
-      await tester.pump();
+        await simulator.enterText(
+          const KeyMatcher('email_field'),
+          'valid@example.com',
+          configuration,
+        );
+        await tester.pump();
 
-      expect(changedValue, 'valid@example.com');
-      expect(find.text('invalid email'), findsNothing);
-    });
+        expect(changedValue, 'valid@example.com');
+        expect(find.text('invalid email'), findsNothing);
+      },
+    );
 
     testWidgets('applies input formatters before onChanged by key', (
       WidgetTester tester,
@@ -128,8 +128,9 @@ void main() {
       expect(changedValue, 'Hello');
     });
 
-    testWidgets('does not mutate read-only fields by key',
-        (WidgetTester tester) async {
+    testWidgets('does not mutate read-only fields by key', (
+      WidgetTester tester,
+    ) async {
       final controller = TextEditingController(text: 'Locked');
       String changedValue = '';
 
@@ -192,8 +193,9 @@ void main() {
     });
 
     group('FocusedElementMatcher', () {
-      testWidgets('enters text into focused TextField',
-          (WidgetTester tester) async {
+      testWidgets('enters text into focused TextField', (
+        WidgetTester tester,
+      ) async {
         final controller = TextEditingController(text: 'seed');
         final focusNode = FocusNode();
         String changedValue = '';
@@ -231,72 +233,71 @@ void main() {
       });
 
       testWidgets(
-          'enters text into focused TextFormField and updates validator', (
-        WidgetTester tester,
-      ) async {
-        final controller = TextEditingController(text: 'seed-email');
-        final focusNode = FocusNode();
+        'enters text into focused TextFormField and updates validator',
+        (WidgetTester tester) async {
+          final controller = TextEditingController(text: 'seed-email');
+          final focusNode = FocusNode();
 
-        addTearDown(() {
-          controller.dispose();
-          focusNode.dispose();
-        });
+          addTearDown(() {
+            controller.dispose();
+            focusNode.dispose();
+          });
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Form(
-                autovalidateMode: AutovalidateMode.always,
-                child: TextFormField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  validator: (value) {
-                    if (value == null || !value.contains('@')) {
-                      return 'invalid email';
-                    }
-                    return null;
-                  },
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: Form(
+                  autovalidateMode: AutovalidateMode.always,
+                  child: TextFormField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    validator: (value) {
+                      if (value == null || !value.contains('@')) {
+                        return 'invalid email';
+                      }
+                      return null;
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
-        );
+          );
 
-        focusNode.requestFocus();
-        await tester.pump();
+          focusNode.requestFocus();
+          await tester.pump();
 
-        final simulator = TextInputSimulator(WidgetFinder());
-        await simulator.enterText(
-          const FocusedElementMatcher(),
-          'invalid-email',
-          configuration,
-        );
-        await tester.pump();
+          final simulator = TextInputSimulator(WidgetFinder());
+          await simulator.enterText(
+            const FocusedElementMatcher(),
+            'invalid-email',
+            configuration,
+          );
+          await tester.pump();
 
-        expect(find.text('invalid email'), findsOneWidget);
+          expect(find.text('invalid email'), findsOneWidget);
 
-        await simulator.enterText(
-          const FocusedElementMatcher(),
-          'valid@example.com',
-          configuration,
-        );
-        await tester.pump();
+          await simulator.enterText(
+            const FocusedElementMatcher(),
+            'valid@example.com',
+            configuration,
+          );
+          await tester.pump();
 
-        expect(controller.text, 'valid@example.com');
-        expect(find.text('invalid email'), findsNothing);
-      });
+          expect(controller.text, 'valid@example.com');
+          expect(find.text('invalid email'), findsNothing);
+        },
+      );
 
-      testWidgets('throws when no element is focused',
-          (WidgetTester tester) async {
+      testWidgets('throws when no element is focused', (
+        WidgetTester tester,
+      ) async {
         final controller = TextEditingController(text: 'seed');
 
         addTearDown(controller.dispose);
 
         await tester.pumpWidget(
           MaterialApp(
-            home: Scaffold(
-              body: TextField(controller: controller),
-            ),
+            home: Scaffold(body: TextField(controller: controller)),
           ),
         );
 
@@ -428,55 +429,54 @@ void main() {
       });
 
       testWidgets(
-          'enters text into the currently focused field when multiple fields exist',
-          (
-        WidgetTester tester,
-      ) async {
-        final firstController = TextEditingController(text: 'first-seed');
-        final secondController = TextEditingController(text: 'second-seed');
-        final firstFocusNode = FocusNode();
-        final secondFocusNode = FocusNode();
+        'enters text into the currently focused field when multiple fields exist',
+        (WidgetTester tester) async {
+          final firstController = TextEditingController(text: 'first-seed');
+          final secondController = TextEditingController(text: 'second-seed');
+          final firstFocusNode = FocusNode();
+          final secondFocusNode = FocusNode();
 
-        addTearDown(() {
-          firstController.dispose();
-          secondController.dispose();
-          firstFocusNode.dispose();
-          secondFocusNode.dispose();
-        });
+          addTearDown(() {
+            firstController.dispose();
+            secondController.dispose();
+            firstFocusNode.dispose();
+            secondFocusNode.dispose();
+          });
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Column(
-                children: [
-                  TextField(
-                    controller: firstController,
-                    focusNode: firstFocusNode,
-                  ),
-                  TextField(
-                    controller: secondController,
-                    focusNode: secondFocusNode,
-                  ),
-                ],
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: Column(
+                  children: [
+                    TextField(
+                      controller: firstController,
+                      focusNode: firstFocusNode,
+                    ),
+                    TextField(
+                      controller: secondController,
+                      focusNode: secondFocusNode,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
+          );
 
-        secondFocusNode.requestFocus();
-        await tester.pump();
+          secondFocusNode.requestFocus();
+          await tester.pump();
 
-        final simulator = TextInputSimulator(WidgetFinder());
-        await simulator.enterText(
-          const FocusedElementMatcher(),
-          'updated-second',
-          configuration,
-        );
-        await tester.pump();
+          final simulator = TextInputSimulator(WidgetFinder());
+          await simulator.enterText(
+            const FocusedElementMatcher(),
+            'updated-second',
+            configuration,
+          );
+          await tester.pump();
 
-        expect(firstController.text, 'first-seed');
-        expect(secondController.text, 'updated-second');
-      });
+          expect(firstController.text, 'first-seed');
+          expect(secondController.text, 'updated-second');
+        },
+      );
     });
   });
 }

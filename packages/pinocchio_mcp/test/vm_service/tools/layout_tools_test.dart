@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 void main() {
   group('formatLayoutReport', () {
     test('clean screen reports OK with the checked count', () {
-      final out = formatLayoutReport({'issues': [], 'checked': 87});
+      final out = formatLayoutReport({'issues': <Object?>[], 'checked': 87});
       expect(out, 'LAYOUT — OK (87 checked)');
     });
 
