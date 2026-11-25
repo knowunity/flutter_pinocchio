@@ -250,13 +250,12 @@ int? parseUid(Object? v) {
 }
 
 /// A short human label for the action result line, derived from the matcher
-/// args following the v2 addressing order: uid ≫ key > label > text ≫ x,y.
+/// args following the v2 addressing order: uid ≫ key > label ≫ x,y.
 String describeTarget(Map<String, dynamic> args) {
   final uid = parseUid(args['uid']);
   if (uid != null) return 'e$uid';
   if (args['key'] != null) return '#${args['key']}';
   if (args['label'] != null) return '"${args['label']}"';
-  if (args['text'] != null) return '"${args['text']}"';
   final c = coordsOf(args);
   if (c != null) return '@${c.x.round()},${c.y.round()}';
   return 'element';

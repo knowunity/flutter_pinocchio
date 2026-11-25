@@ -7,9 +7,8 @@ import 'package:pinocchio_flutter/src/binding/register_extension.dart';
 
 /// Registers a built-in Pinocchio service extension.
 ///
-/// This is intended for internal use by [PinocchioBinding] only. Unlike
-/// [registerPinocchioExtension], it does **not** add the extension to the
-/// [customExtensionRegistry].
+/// This is intended for internal use by [PinocchioBinding] only; apps use
+/// [registerPinocchioExtension].
 ///
 /// The `ext.flutter.` prefix is added automatically to [name].
 ///

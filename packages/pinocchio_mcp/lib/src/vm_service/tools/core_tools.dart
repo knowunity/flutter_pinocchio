@@ -17,7 +17,7 @@ JsonSchema get _uidSchema => JsonSchema.string(
 ///
 /// Every action waits for the UI to settle and returns the new screen as a
 /// compact element list, so the agent never follows an action with a separate
-/// perception call. Targets are addressed `uid ≫ key > label > text ≫ x,y`.
+/// perception call. Targets are addressed `uid ≫ key > label ≫ x,y`.
 void registerCoreTools(McpServer server, ToolRunner runner) {
   server
     ..registerTool(
@@ -39,8 +39,8 @@ void registerCoreTools(McpServer server, ToolRunner runner) {
       'tap',
       description:
           'Tap an element. Address by uid (from the snapshot — preferred), key '
-          '(ValueKey — locale-stable), label (the accessibility "name"), text, '
-          'or x/y coordinates (LAST RESORT for elements with no uid/key/label; '
+          '(ValueKey — locale-stable), label (the accessibility "name"), or '
+          'x/y coordinates (LAST RESORT for elements with no uid/key/label; '
           'a missed coordinate tap fails silently). Returns the settled new '
           'screen.',
       annotations: const ToolAnnotations(title: 'Tap'),
@@ -52,9 +52,6 @@ void registerCoreTools(McpServer server, ToolRunner runner) {
           ),
           'label': JsonSchema.string(
             description: 'Accessibility name from the snapshot.',
-          ),
-          'text': JsonSchema.string(
-            description: 'Visible text of the element.',
           ),
           'x': JsonSchema.number(description: 'x coordinate — last resort.'),
           'y': JsonSchema.number(description: 'y coordinate — last resort.'),
@@ -100,18 +97,9 @@ void registerCoreTools(McpServer server, ToolRunner runner) {
           await conn.tapEntry(e);
           return conn.buildResult('Tapped "${e.name}".');
         }
-        if (args['text'] != null) {
-          await connector.call(
-            PinocchioExtensions.tap,
-            buildMatcher({'text': args['text']}),
-          );
-          return conn.buildResult('Tapped "${args['text']}".');
-        }
         final coords = coordsOf(args);
         if (coords == null) {
-          return errorResult(
-            'tap needs a target: uid, key, label, text, or x/y.',
-          );
+          return errorResult('tap needs a target: uid, key, label, or x/y.');
         }
         final hint = conn.addressHintAt(coords.x, coords.y);
         await connector.call(
@@ -131,7 +119,7 @@ void registerCoreTools(McpServer server, ToolRunner runner) {
           'one call for the fill(+submit) pattern. Field target: uid / key / '
           'label (e.g. the hint text) / x,y / focused:true for the '
           'already-focused field. Submit target: submit_uid / submit_key / '
-          'submit_label / submit_text. Errors state which half failed.',
+          'submit_label. Errors state which half failed.',
       annotations: const ToolAnnotations(title: 'Type'),
       inputSchema: ToolInputSchema(
         properties: {
@@ -152,9 +140,6 @@ void registerCoreTools(McpServer server, ToolRunner runner) {
           ),
           'submit_label': JsonSchema.string(
             description: 'Accessibility name of the submit button.',
-          ),
-          'submit_text': JsonSchema.string(
-            description: 'Visible text of the submit button.',
           ),
         },
         required: ['text'],
@@ -207,8 +192,7 @@ void registerCoreTools(McpServer server, ToolRunner runner) {
         final hasSubmit =
             args['submit_uid'] != null ||
             args['submit_key'] != null ||
-            args['submit_label'] != null ||
-            args['submit_text'] != null;
+            args['submit_label'] != null;
         if (!hasSubmit) {
           return conn.buildResult('Typed into ${describeTarget(args)}.');
         }
@@ -224,11 +208,6 @@ void registerCoreTools(McpServer server, ToolRunner runner) {
             );
           } else if (args['submit_label'] case final String label) {
             await conn.tapEntry(await conn.resolveLabel(label));
-          } else {
-            await connector.call(
-              PinocchioExtensions.tap,
-              buildMatcher({'text': args['submit_text']}),
-            );
           }
         } catch (e) {
           return errorResult(
@@ -372,14 +351,17 @@ void registerCoreTools(McpServer server, ToolRunner runner) {
     ..registerTool(
       'scroll_to',
       description:
-          'Scroll until an element is visible (uid / key / text), then return '
-          'the settled screen — without tapping it.',
+          'Scroll until an element is visible, then return the settled screen '
+          '— without tapping it. label scrolls lazy lists until an element '
+          'with that accessibility name appears.',
       annotations: const ToolAnnotations(title: 'Scroll To'),
       inputSchema: ToolInputSchema(
         properties: {
           'uid': _uidSchema,
           'key': JsonSchema.string(description: 'Key to scroll to.'),
-          'text': JsonSchema.string(description: 'Text to scroll to.'),
+          'label': JsonSchema.string(
+            description: 'Accessibility name to scroll to.',
+          ),
         },
       ),
       callback: runner.wrap('scroll_to', (args, conn) async {
@@ -388,13 +370,16 @@ void registerCoreTools(McpServer server, ToolRunner runner) {
         if (uid != null) {
           final e = await conn.resolveUid(uid);
           await conn.semAction(e.id!, 'showOnScreen');
-        } else if (args['key'] != null || args['text'] != null) {
+        } else if (args['key'] != null) {
           await connector.call(
             PinocchioExtensions.scrollTo,
-            buildMatcher(args),
+            buildMatcher({'key': args['key']}),
           );
+        } else if (args['label'] case final String label) {
+          final e = await conn.scrollToLabel(label);
+          return conn.buildResult('Scrolled to "${e.name}".');
         } else {
-          return errorResult('scroll_to needs uid, key, or text.');
+          return errorResult('scroll_to needs uid, key, or label.');
         }
         return conn.buildResult('Scrolled to ${describeTarget(args)}.');
       }),

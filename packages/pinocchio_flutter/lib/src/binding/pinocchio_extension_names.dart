@@ -6,7 +6,6 @@
 /// `test/extension_names_parity_test.dart` fails if the two lists differ.
 abstract final class PinocchioExtensionNames {
   static const getVersion = 'pinocchio.getVersion';
-  static const listExtensions = 'pinocchio.listExtensions';
   static const getLogs = 'pinocchio.getLogs';
   static const tap = 'pinocchio.tap';
   static const doubleTap = 'pinocchio.doubleTap';

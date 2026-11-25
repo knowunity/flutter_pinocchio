@@ -192,13 +192,8 @@ void main() {
 
         expect(hittable, isNotNull);
 
-        final text = finder.findElementFrom(
-          const TextMatcher('Dialog button'),
-          hittable,
-          _configuration,
-        );
         expect(
-          text,
+          hittable!.findAncestorWidgetOfExactType<AlertDialog>(),
           isNotNull,
           reason: 'should select the button inside the dialog, not behind it',
         );
@@ -252,55 +247,6 @@ void main() {
           isNull,
           reason: 'tap tool should not silently target a blocked element',
         );
-      },
-    );
-  });
-
-  group('extractText with Element access', () {
-    testWidgets(
-      'custom extractText can walk element tree to find TextField label',
-      (tester) async {
-        final configuration = PinocchioConfiguration(
-          extractText: (element) {
-            final widget = element.widget;
-            if (widget is! TextField) return null;
-
-            // Walk the element subtree to find rendered label text
-            String? labelText;
-            void visitor(Element child) {
-              if (labelText != null) return;
-              if (child.widget is Text) {
-                labelText = (child.widget as Text).data;
-              } else {
-                child.visitChildren(visitor);
-              }
-            }
-
-            element.visitChildren(visitor);
-            return labelText;
-          },
-        );
-
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: TextField(
-                key: const ValueKey('email_field'),
-                decoration: InputDecoration(label: const Text('Email')),
-              ),
-            ),
-          ),
-        );
-
-        final finder = WidgetFinder();
-        final element = finder.findElement(
-          const TextMatcher('Email'),
-          configuration,
-        );
-
-        expect(element, isNotNull);
-        expect(element!.widget, isA<TextField>());
-        expect(element.widget.key, const ValueKey('email_field'));
       },
     );
   });

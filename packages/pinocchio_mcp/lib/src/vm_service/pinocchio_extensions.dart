@@ -9,7 +9,6 @@ abstract final class PinocchioExtensions {
   static const prefix = 'ext.flutter.';
 
   static const getVersion = 'pinocchio.getVersion';
-  static const listExtensions = 'pinocchio.listExtensions';
   static const getLogs = 'pinocchio.getLogs';
   static const tap = 'pinocchio.tap';
   static const doubleTap = 'pinocchio.doubleTap';
@@ -28,7 +27,6 @@ abstract final class PinocchioExtensions {
   /// Every built-in extension name.
   static const all = [
     getVersion,
-    listExtensions,
     getLogs,
     tap,
     doubleTap,

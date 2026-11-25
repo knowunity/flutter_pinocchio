@@ -2,6 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_configuration.dart';
 
 /// Abstract base class for matching widgets in the Flutter widget tree.
+///
+/// Semantics is the canonical targeting path; the widget matcher only covers
+/// what semantics can't: a ValueKey, screen coordinates, and the focused field.
 sealed class WidgetMatcher {
   const WidgetMatcher();
 
@@ -10,7 +13,7 @@ sealed class WidgetMatcher {
 
   /// Creates a matcher from a JSON map.
   /// If multiple fields are present, precedence is:
-  /// 'focused' > coordinates (x & y) > 'key' > 'text' > 'type'.
+  /// 'focused' > coordinates (x & y) > 'key'.
   static WidgetMatcher fromJson(Map<String, dynamic> json) {
     // Focused matcher has highest precedence because it bypasses tree search.
     if (json.containsKey('focused')) {
@@ -19,13 +22,9 @@ sealed class WidgetMatcher {
       return CoordinatesMatcher.fromJson(json);
     } else if (json.containsKey('key')) {
       return KeyMatcher.fromJson(json);
-    } else if (json.containsKey('text')) {
-      return TextMatcher.fromJson(json);
-    } else if (json.containsKey('type')) {
-      return TypeStringMatcher.fromJson(json);
     } else {
       throw ArgumentError(
-        'Matcher JSON must contain "focused", "x" & "y", "key", "text", or "type" field',
+        'Matcher JSON must contain "focused", "x" & "y", or "key" field',
       );
     }
   }
@@ -110,65 +109,5 @@ class KeyMatcher extends WidgetMatcher {
   @override
   Map<String, dynamic> toJson() {
     return <String, dynamic>{'key': keyValue};
-  }
-}
-
-/// Matches widgets by their text content.
-class TextMatcher extends WidgetMatcher {
-  const TextMatcher(this.text);
-
-  factory TextMatcher.fromJson(Map<String, dynamic> json) {
-    return TextMatcher(json['text'] as String);
-  }
-
-  final String text;
-
-  @override
-  bool matches(Element element, PinocchioConfiguration configuration) {
-    final extractedText = configuration.extractTextFromWidget(element);
-    return extractedText == text;
-  }
-
-  @override
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{'text': text};
-  }
-}
-
-/// Matches widgets by their runtime type.
-class TypeMatcher extends WidgetMatcher {
-  const TypeMatcher(this.type);
-
-  final Type type;
-
-  @override
-  bool matches(Element element, PinocchioConfiguration configuration) {
-    return element.widget.runtimeType == type;
-  }
-
-  @override
-  Map<String, dynamic> toJson() {
-    throw UnsupportedError('TypeMatcher does not support JSON serialization');
-  }
-}
-
-/// Matches widgets by their runtime type as a string.
-class TypeStringMatcher extends WidgetMatcher {
-  const TypeStringMatcher(this.typeName);
-
-  factory TypeStringMatcher.fromJson(Map<String, dynamic> json) {
-    return TypeStringMatcher(json['type'] as String);
-  }
-
-  final String typeName;
-
-  @override
-  bool matches(Element element, PinocchioConfiguration configuration) {
-    return element.widget.runtimeType.toString() == typeName;
-  }
-
-  @override
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{'type': typeName};
   }
 }

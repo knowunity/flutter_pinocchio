@@ -15,7 +15,7 @@ class StaleUidException implements Exception {
 }
 
 /// Target resolution and semantics-action dispatch for the v2 tool surface:
-/// `uid ≫ key > label > text ≫ x,y`. Operates on the session's last snapshot
+/// `uid ≫ key > label ≫ x,y`. Operates on the session's last snapshot
 /// and connector, re-capturing (and refreshing [FastSession.lastSnapshot])
 /// when a uid/label is not in the current snapshot.
 extension FastTargeting on FastSession {
@@ -37,29 +37,70 @@ extension FastTargeting on FastSession {
   /// substring; ambiguity and misses throw with an actionable candidate list.
   Future<Entry> resolveLabel(String query) async {
     final snap = lastSnapshot ??= await captureSnapshot(connector);
-    final q = query.toLowerCase();
-    var hits = snap.entries
-        .where((e) => e.name.toLowerCase().contains(q))
-        .toList();
-    final exact = hits.where((e) => e.name.toLowerCase() == q).toList();
-    if (exact.length == 1) hits = exact;
+    final hits = _labelHits(snap, query);
     if (hits.length == 1) return hits.first;
     if (hits.isEmpty) {
-      final names = snap.entries
-          .map((e) => e.name)
-          .where((n) => n.isNotEmpty)
-          .toSet()
-          .take(25)
-          .join('", "');
       throw StateError(
-        'no element labeled "$query". Labels on this screen: "$names"',
+        'no element labeled "$query". '
+        'Labels on this screen: "${_labelsOn(snap)}"',
       );
     }
-    final listing = hits.map((e) => e.line()).join('\n  ');
-    throw StateError(
-      'label "$query" is ambiguous (${hits.length} matches):\n  $listing\n'
-      'Use the uid of the right one.',
-    );
+    throw _ambiguous(query, hits);
+  }
+
+  /// Scrolls until an element labeled [query] is in the semantics tree, then
+  /// brings it on screen with `showOnScreen`. Reaches into lazy lists whose
+  /// items aren't built yet: scrolls the largest scrollable node with
+  /// semantics scroll actions, re-capturing after each step. Tries forward
+  /// first, reverses once when the screen stops changing, and gives up after
+  /// both ends or [maxScrolls] steps.
+  Future<Entry> scrollToLabel(String query, {int maxScrolls = 30}) async {
+    var snap = lastSnapshot = await captureSnapshot(connector);
+    final scrollableId = _largestScrollable(snap)?.id;
+    var hits = _labelHits(snap, query);
+    if (hits.isEmpty && scrollableId == null) {
+      throw StateError(
+        'no element labeled "$query" and nothing on screen scrolls. '
+        'Labels on this screen: "${_labelsOn(snap)}"',
+      );
+    }
+
+    var forward = true;
+    for (var step = 0; hits.isEmpty; step++) {
+      if (step == maxScrolls) {
+        throw StateError(
+          'no element labeled "$query" after $maxScrolls scrolls. '
+          'Labels on this screen: "${_labelsOn(snap)}"',
+        );
+      }
+      final scrollable =
+          snap.entries.where((e) => e.id == scrollableId).firstOrNull ??
+          _largestScrollable(snap);
+      if (scrollable == null) {
+        throw StateError(
+          'no element labeled "$query"; the scrollable disappeared.',
+        );
+      }
+      await semAction(scrollable.id!, _scrollAction(scrollable, forward));
+      final next = lastSnapshot = await captureSnapshot(connector);
+      final moved = !_sameEntries(snap, next);
+      snap = next;
+      hits = _labelHits(snap, query);
+      if (!moved && hits.isEmpty) {
+        if (!forward) {
+          throw StateError(
+            'no element labeled "$query": scrolled ${scrollable.line()} to '
+            'both ends. Labels on this screen: "${_labelsOn(snap)}"',
+          );
+        }
+        forward = false;
+      }
+    }
+
+    if (hits.length > 1) throw _ambiguous(query, hits);
+    final target = hits.single;
+    await semAction(target.id!, 'showOnScreen');
+    return target;
   }
 
   /// Performs a semantics action by node [id], surfacing the binding's
@@ -151,7 +192,7 @@ extension FastTargeting on FastSession {
   }
 
   /// Matcher for gesture tools: uid/label → current center coordinates; else
-  /// pass-through key/text/x,y. Returns null when no target is supplied.
+  /// pass-through key/x,y. Returns null when no target is supplied.
   Future<Map<String, dynamic>?> gestureMatcher(
     Map<String, dynamic> args,
   ) async {
@@ -164,9 +205,64 @@ extension FastTargeting on FastSession {
       final e = await resolveLabel(label);
       return buildMatcher({'x': e.cx, 'y': e.cy});
     }
-    if (args['key'] != null || args['text'] != null || coordsOf(args) != null) {
+    if (args['key'] != null || coordsOf(args) != null) {
       return buildMatcher(args);
     }
     return null;
   }
+}
+
+/// Label matches in [snap]: an exact (case-insensitive) match beats substrings.
+List<Entry> _labelHits(Snapshot snap, String query) {
+  final q = query.toLowerCase();
+  final hits = snap.entries
+      .where((e) => e.name.toLowerCase().contains(q))
+      .toList();
+  final exact = hits.where((e) => e.name.toLowerCase() == q).toList();
+  return exact.length == 1 ? exact : hits;
+}
+
+String _labelsOn(Snapshot snap) => snap.entries
+    .map((e) => e.name)
+    .where((n) => n.isNotEmpty)
+    .toSet()
+    .take(25)
+    .join('", "');
+
+StateError _ambiguous(String query, List<Entry> hits) {
+  final listing = hits.map((e) => e.line()).join('\n  ');
+  return StateError(
+    'label "$query" is ambiguous (${hits.length} matches):\n  $listing\n'
+    'Use the uid of the right one.',
+  );
+}
+
+bool _scrolls(Entry e) =>
+    e.id != null &&
+    (e.actions.contains('scrollV') || e.actions.contains('scrollH'));
+
+Entry? _largestScrollable(Snapshot snap) {
+  Entry? best;
+  for (final e in snap.entries.where(_scrolls)) {
+    if (best == null || e.area > best.area) best = e;
+  }
+  return best;
+}
+
+/// The semantics action that moves [e]'s content forward (towards the end of
+/// the list) or back. In Flutter, `scrollUp` moves content up, which reveals
+/// items further down; `scrollLeft` reveals items further right.
+String _scrollAction(Entry e, bool forward) {
+  if (e.actions.contains('scrollV')) return forward ? 'scrollUp' : 'scrollDown';
+  return forward ? 'scrollLeft' : 'scrollRight';
+}
+
+/// Whether two snapshots show the same elements at the same places. Rects
+/// count: a scroll that keeps the same items on screen still moves them.
+bool _sameEntries(Snapshot a, Snapshot b) {
+  Set<String> placed(Snapshot s) =>
+      s.entries.map((e) => '${e.fingerprint}@${e.rect.join(',')}').toSet();
+  final pa = placed(a);
+  final pb = placed(b);
+  return pa.length == pb.length && pa.containsAll(pb);
 }

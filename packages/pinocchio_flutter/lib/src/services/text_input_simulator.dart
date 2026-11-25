@@ -53,6 +53,23 @@ class TextInputSimulator {
     return editableTextState!;
   }
 
+  /// The first [EditableTextState] in the subtree rooted at [root], including
+  /// [root] itself.
+  static EditableTextState? _findEditableTextStateIn(Element root) {
+    EditableTextState? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element is StatefulElement && element.state is EditableTextState) {
+        found = element.state as EditableTextState;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    visit(root);
+    return found;
+  }
+
   EditableTextState _findEditableTextStateFromMatcher(
     WidgetMatcher matcher,
     PinocchioConfiguration configuration,
@@ -63,17 +80,8 @@ class TextInputSimulator {
       throw Exception('Element matching ${matcher.toJson()} not found');
     }
 
-    // Try to find the EditableText widget within the matched element's subtree.
-    final editableTextElement = _widgetFinder.findElementFrom(
-      const TypeMatcher(EditableText),
-      element,
-      configuration,
-    );
-
-    if (editableTextElement != null) {
-      return (editableTextElement as StatefulElement).state
-          as EditableTextState;
-    }
+    final editableTextState = _findEditableTextStateIn(element);
+    if (editableTextState != null) return editableTextState;
 
     throw Exception(
       'Could not find an EditableText widget within the subtree of matcher ${matcher.toJson()}',

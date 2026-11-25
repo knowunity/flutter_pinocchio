@@ -1,6 +1,5 @@
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
-import 'package:pinocchio_flutter/src/binding/register_extension.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 import 'package:pinocchio_flutter/src/services/log_store.dart';
 import 'package:pinocchio_flutter/src/version.g.dart' as v;
@@ -47,21 +46,6 @@ void registerInfoExtensions({required LogStore? Function() logStoreProvider}) {
         'logs': logs,
         'count': logs.length,
         'cursor': logStore.cursor,
-      });
-    },
-  );
-
-  registerInternalPinocchioExtension(
-    name: PinocchioExtensionNames.listExtensions,
-    callback: (params) async {
-      return PinocchioExtensionResult.success({
-        'extensions': [
-          for (final ext in customExtensionRegistry)
-            {
-              'name': ext.name,
-              if (ext.description != null) 'description': ext.description,
-            },
-        ],
       });
     },
   );

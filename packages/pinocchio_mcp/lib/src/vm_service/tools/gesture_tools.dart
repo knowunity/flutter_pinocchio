@@ -1,6 +1,5 @@
 import 'package:pinocchio_mcp/src/fast/session.dart';
 import 'package:pinocchio_mcp/src/fast/targeting.dart';
-import 'package:pinocchio_mcp/src/formatting.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
 import 'package:pinocchio_mcp/src/vm_service/pinocchio_extensions.dart';
 import 'package:mcp_dart/mcp_dart.dart';
@@ -10,15 +9,15 @@ JsonSchema get _uidSchema => JsonSchema.string(
 );
 
 /// Registers the lower-traffic gesture escape hatches: `swipe`, `long_press`,
-/// `double_tap`, `pinch_zoom`. Each addresses its target `uid ≫ key > label > '
-/// text ≫ x,y`, performs the gesture, waits for the UI to settle, and returns
-/// the new screen.
+/// `double_tap`, `pinch_zoom`. Each addresses its target `uid ≫ key > label ≫
+/// x,y`, performs the gesture at that element through the widget matcher,
+/// waits for the UI to settle, and returns the new screen.
 void registerGestureTools(McpServer server, ToolRunner runner) {
   server
     ..registerTool(
       'swipe',
       description:
-          'Swipe/drag. Element mode: uid/key/text + direction '
+          'Swipe/drag. Element mode: uid/key/label + direction '
           '(left/right/up/down) + optional distance. Coordinate mode: '
           'startX/startY/endX/endY. For PageView, carousel, Dismissible, '
           'Slider. Returns the settled screen.',
@@ -27,7 +26,7 @@ void registerGestureTools(McpServer server, ToolRunner runner) {
         properties: {
           'uid': _uidSchema,
           'key': JsonSchema.string(description: 'Element to swipe on.'),
-          'text': JsonSchema.string(description: 'Element text.'),
+          'label': JsonSchema.string(description: 'Accessibility name.'),
           'direction': JsonSchema.string(
             description: 'left, right, up, or down.',
           ),
@@ -65,14 +64,13 @@ void registerGestureTools(McpServer server, ToolRunner runner) {
               'Element swipe needs a direction (left/right/up/down).',
             );
           }
-          final uid = parseUid(args['uid']);
-          if (uid != null) {
-            final e = await conn.resolveUid(uid);
-            swipeArgs['x'] = e.cx.toString();
-            swipeArgs['y'] = e.cy.toString();
-          } else {
-            swipeArgs.addAll(buildMatcher(args));
+          final m = await conn.gestureMatcher(args);
+          if (m == null) {
+            return errorResult(
+              'Element swipe needs a target: uid, key, or label.',
+            );
           }
+          swipeArgs.addAll(m);
           swipeArgs['direction'] = args['direction'] as String;
           if (args.containsKey('distance')) {
             swipeArgs['distance'] = args['distance'].toString();
@@ -85,7 +83,7 @@ void registerGestureTools(McpServer server, ToolRunner runner) {
     ..registerTool(
       'long_press',
       description:
-          'Long-press an element (uid/key/label/text/x,y), then return '
+          'Long-press an element (uid/key/label/x,y), then return '
           'the settled screen.',
       annotations: const ToolAnnotations(title: 'Long Press'),
       inputSchema: ToolInputSchema(
@@ -93,7 +91,6 @@ void registerGestureTools(McpServer server, ToolRunner runner) {
           'uid': _uidSchema,
           'key': JsonSchema.string(description: 'Key of the element.'),
           'label': JsonSchema.string(description: 'Accessibility name.'),
-          'text': JsonSchema.string(description: 'Text of the element.'),
           'x': JsonSchema.number(description: 'x — last resort.'),
           'y': JsonSchema.number(description: 'y — last resort.'),
         },
@@ -109,7 +106,7 @@ void registerGestureTools(McpServer server, ToolRunner runner) {
     ..registerTool(
       'double_tap',
       description:
-          'Double-tap an element (uid/key/label/text/x,y), then return '
+          'Double-tap an element (uid/key/label/x,y), then return '
           'the settled screen.',
       annotations: const ToolAnnotations(title: 'Double Tap'),
       inputSchema: ToolInputSchema(
@@ -117,7 +114,6 @@ void registerGestureTools(McpServer server, ToolRunner runner) {
           'uid': _uidSchema,
           'key': JsonSchema.string(description: 'Key of the element.'),
           'label': JsonSchema.string(description: 'Accessibility name.'),
-          'text': JsonSchema.string(description: 'Text of the element.'),
           'x': JsonSchema.number(description: 'x — last resort.'),
           'y': JsonSchema.number(description: 'y — last resort.'),
         },
@@ -133,14 +129,14 @@ void registerGestureTools(McpServer server, ToolRunner runner) {
     ..registerTool(
       'pinch_zoom',
       description:
-          'Pinch-zoom on an element (uid/key/text/x,y). scale>1 zooms '
+          'Pinch-zoom on an element (uid/key/label/x,y). scale>1 zooms '
           'in, <1 out. Returns the settled screen.',
       annotations: const ToolAnnotations(title: 'Pinch Zoom'),
       inputSchema: ToolInputSchema(
         properties: {
           'uid': _uidSchema,
           'key': JsonSchema.string(description: 'Key of the element.'),
-          'text': JsonSchema.string(description: 'Text of the element.'),
+          'label': JsonSchema.string(description: 'Accessibility name.'),
           'x': JsonSchema.number(description: 'x — last resort.'),
           'y': JsonSchema.number(description: 'y — last resort.'),
           'scale': JsonSchema.number(

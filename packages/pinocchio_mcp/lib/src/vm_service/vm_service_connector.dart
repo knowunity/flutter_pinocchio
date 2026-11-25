@@ -101,7 +101,7 @@ class VmServiceConnector implements AppConnector {
   /// If the service is already registered, returns immediately.
   /// Otherwise, waits up to [timeout] for the service to be registered.
   /// Returns `null` if the service is not registered within the timeout.
-  Future<String?> waitForServiceRegistration(
+  Future<String?> _waitForServiceRegistration(
     String serviceName, {
     Duration timeout = const Duration(seconds: 1),
   }) async {
@@ -183,7 +183,7 @@ class VmServiceConnector implements AppConnector {
     _logger.info('Performing hot reload');
 
     try {
-      final method = await waitForServiceRegistration('reloadSources');
+      final method = await _waitForServiceRegistration('reloadSources');
       if (method == null) {
         final report = await _service!.reloadSources(_isolateId!);
         _logger.fine('Hot reload completed: success=${report.success}');

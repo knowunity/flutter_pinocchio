@@ -5,44 +5,16 @@ import 'package:pinocchio_flutter/src/services/log_collector.dart';
 
 /// Configuration for the Pinocchio extensions.
 ///
-/// Provides support for custom app-specific widgets.
-/// Standard Flutter widgets (TextField, Button, Text, etc.) are supported by
-/// default.
-///
 /// What the agent sees on screen comes from the semantics tree, so custom
 /// widgets only need correct semantics (which Material/Cupertino widgets and
 /// explicit `Semantics(...)` annotations already provide) to show up.
 class PinocchioConfiguration {
   const PinocchioConfiguration({
-    this.extractText,
     this.maxScreenshotSize = const Size(2000, 2000),
     this.logCollector,
     this.currentRoute,
     this.openDeepLink,
   });
-
-  /// Extracts text content from an app-specific widget instance.
-  ///
-  /// Used for text-based matching: the `tap`, `scroll_to`, and other
-  /// interaction tools can match elements by their text content using the
-  /// `text` parameter.
-  ///
-  /// This callback is called only after checking built-in Flutter widgets
-  /// (Text, RichText, EditableText, TextField, TextFormField).
-  /// Return the text content of your custom widgets, or null if not applicable.
-  ///
-  /// Example:
-  /// ```dart
-  /// PinocchioConfiguration(
-  ///   extractText: (element) {
-  ///     final widget = element.widget;
-  ///     if (widget is MyCustomLabel) return widget.labelText;
-  ///     if (widget is MyCustomInput) return widget.controller.text;
-  ///     return null;
-  ///   },
-  /// )
-  /// ```
-  final String? Function(Element element)? extractText;
 
   /// Maximum size for screenshots in physical pixels.
   ///
@@ -101,31 +73,4 @@ class PinocchioConfiguration {
   /// )
   /// ```
   final FutureOr<void> Function(String link, {bool reset})? openDeepLink;
-
-  /// Extracts text from a widget (built-in + custom).
-  String? extractTextFromWidget(Element element) {
-    final builtInText = _extractBuiltInText(element.widget);
-    return builtInText ?? extractText?.call(element);
-  }
-
-  // Built-in Flutter widget support
-
-  static String? _extractBuiltInText(Widget widget) {
-    if (widget is Text) {
-      return widget.data ?? widget.textSpan?.toPlainText();
-    }
-    if (widget is RichText) {
-      return widget.text.toPlainText();
-    }
-    if (widget is EditableText) {
-      return widget.controller.text;
-    }
-    if (widget is TextField) {
-      return widget.controller?.text;
-    }
-    if (widget is TextFormField) {
-      return widget.controller?.text;
-    }
-    return null;
-  }
 }

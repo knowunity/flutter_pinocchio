@@ -5,27 +5,6 @@ import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
 typedef PinocchioExtensionCallback =
     Future<PinocchioExtensionResult> Function(Map<String, String> params);
 
-/// Details about a registered custom extension.
-class ExtensionDetails {
-  /// Creates extension details with the given [name] and optional [description].
-  const ExtensionDetails({required this.name, this.description});
-
-  /// The name of the extension (without the `ext.flutter.` prefix).
-  final String name;
-
-  /// An optional description of what the extension does.
-  final String? description;
-}
-
-final List<ExtensionDetails> _customExtensionRegistry = [];
-
-/// Unmodifiable view of custom (non-built-in) extensions with their metadata.
-///
-/// Only extensions registered via [registerPinocchioExtension] are tracked
-/// here. Internal extensions registered by [PinocchioBinding] are excluded.
-List<ExtensionDetails> get customExtensionRegistry =>
-    List.unmodifiable(_customExtensionRegistry);
-
 /// Registers a custom app-specific service extension.
 ///
 /// Use this to register extensions that follow the same conventions as the
@@ -33,17 +12,12 @@ List<ExtensionDetails> get customExtensionRegistry =>
 /// [PinocchioExtensionResult] which is pattern-matched to produce the
 /// appropriate [ServiceExtensionResponse].
 ///
-/// An optional [description] can be provided to describe what the extension
-/// does. This description is returned by the `list_custom_extensions` MCP tool
-/// so that MCP clients can discover available custom extensions.
-///
 /// The `ext.flutter.` prefix is added automatically to [name].
 ///
 /// Throws [ArgumentError] if [name] is empty or already contains the
 /// `ext.flutter.` prefix.
 void registerPinocchioExtension({
   required String name,
-  String? description,
   required PinocchioExtensionCallback callback,
 }) {
   if (name.isEmpty) {
@@ -56,10 +30,6 @@ void registerPinocchioExtension({
       'must not include the "ext.flutter." prefix, it is added automatically',
     );
   }
-
-  _customExtensionRegistry.add(
-    ExtensionDetails(name: name, description: description),
-  );
 
   registerInternalPinocchioExtension(name: name, callback: callback);
 }

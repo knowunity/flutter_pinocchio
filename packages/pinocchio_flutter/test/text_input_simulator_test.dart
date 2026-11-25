@@ -161,7 +161,7 @@ void main() {
       expect(changedValue, isEmpty);
     });
 
-    testWidgets('can match text field by existing text value', (
+    testWidgets('finds the text field below a keyed wrapper', (
       WidgetTester tester,
     ) async {
       final controller = TextEditingController(text: 'name-start');
@@ -172,9 +172,13 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TextField(
-              controller: controller,
-              onChanged: (value) => changedValue = value,
+            body: Padding(
+              key: const ValueKey('name_wrapper'),
+              padding: const EdgeInsets.all(8),
+              child: TextField(
+                controller: controller,
+                onChanged: (value) => changedValue = value,
+              ),
             ),
           ),
         ),
@@ -182,14 +186,14 @@ void main() {
 
       final simulator = TextInputSimulator(WidgetFinder());
       await simulator.enterText(
-        const TextMatcher('name-start'),
-        'Matched by text',
+        const KeyMatcher('name_wrapper'),
+        'Matched by key',
         configuration,
       );
       await tester.pump();
 
-      expect(changedValue, 'Matched by text');
-      expect(controller.text, 'Matched by text');
+      expect(changedValue, 'Matched by key');
+      expect(controller.text, 'Matched by key');
     });
 
     group('FocusedElementMatcher', () {

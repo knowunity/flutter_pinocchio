@@ -1,6 +1,7 @@
-/// Builds a widget matcher map from tool/CLI arguments.
+/// Builds a widget matcher map from tool arguments.
 ///
-/// Supports matching by key, text, type, and coordinates.
+/// The widget matcher only covers what semantics can't: the focused field, a
+/// ValueKey, and coordinates.
 Map<String, dynamic> buildMatcher(Map<String, dynamic> args) {
   final matcher = <String, dynamic>{};
   if (args['focused_element'] == true) {
@@ -13,12 +14,6 @@ Map<String, dynamic> buildMatcher(Map<String, dynamic> args) {
   }
   if (args.containsKey('key')) {
     matcher['key'] = args['key'];
-  }
-  if (args.containsKey('text')) {
-    matcher['text'] = args['text'];
-  }
-  if (args.containsKey('type')) {
-    matcher['type'] = args['type'];
   }
   if (args.containsKey('x')) {
     matcher['x'] = args['x'];

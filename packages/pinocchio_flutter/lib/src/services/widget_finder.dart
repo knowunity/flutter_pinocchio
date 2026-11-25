@@ -15,7 +15,7 @@ class WidgetFinder {
     WidgetMatcher matcher,
     PinocchioConfiguration configuration,
   ) {
-    return findElementFrom(
+    return _findElementFrom(
       matcher,
       WidgetsBinding.instance.rootElement,
       configuration,
@@ -26,7 +26,7 @@ class WidgetFinder {
   /// rooted at the given [startElement].
   ///
   /// Returns null if no matching element is found.
-  Element? findElementFrom(
+  Element? _findElementFrom(
     WidgetMatcher matcher,
     Element? startElement,
     PinocchioConfiguration configuration,
