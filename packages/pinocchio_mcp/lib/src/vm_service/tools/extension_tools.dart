@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 

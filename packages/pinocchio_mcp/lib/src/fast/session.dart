@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:logging/logging.dart' as logging;
 import 'package:pinocchio_mcp/src/fast/screenshot_archive.dart';
 import 'package:pinocchio_mcp/src/fast/snapshot.dart';
-import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
+import 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
 /// Warning shown when the app draws no frames, which explains a stale or
@@ -22,9 +22,6 @@ const _unchangedWarning =
 /// Per-connection state for the "fast" tool surface: the last settled snapshot
 /// (for delta detection and uid/label resolution) and the app's log cursor
 /// (for the new-error flag).
-///
-/// Replaces the wrapper's top-level mutable globals so the state is owned by the
-/// connection and reset cleanly on (re)connect.
 class FastSession {
   FastSession(
     this.connector,
@@ -33,7 +30,7 @@ class FastSession {
     this.archive,
   });
 
-  final VmServiceConnector connector;
+  final AppConnector connector;
   final logging.Logger logger;
 
   /// When true, action results are emitted as JSON (opt-in via `--json` or the
@@ -51,12 +48,6 @@ class FastSession {
   /// result, which baselines it, so logs already present are not reported as
   /// "new".
   int? lastLogCursor;
-
-  /// Clears all per-connection state. Call on connect/disconnect.
-  void reset() {
-    lastSnapshot = null;
-    lastLogCursor = null;
-  }
 
   /// Captures the settled screen and renders the standard action result:
   /// the action line, the current route, a `Δ` line describing what changed

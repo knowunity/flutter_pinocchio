@@ -2,6 +2,8 @@ import 'package:logging/logging.dart' as logging;
 import 'package:mcp_dart/mcp_dart.dart';
 import 'package:pinocchio_mcp/src/fast/session.dart';
 import 'package:pinocchio_mcp/src/fast/targeting.dart';
+import 'package:pinocchio_mcp/src/vm_service/app_connection.dart';
+import 'package:pinocchio_mcp/src/vm_service/connection_registry.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:test/test.dart';
@@ -37,6 +39,7 @@ void main() {
   late FastSession session;
   late logging.Logger logger;
   late List<logging.LogRecord> records;
+  late ConnectionRegistry registry;
   late ToolRunner runner;
 
   setUp(() {
@@ -45,8 +48,15 @@ void main() {
       ..level = logging.Level.ALL;
     records = [];
     logger.onRecord.listen(records.add);
-    session = FastSession(connector, logger);
-    runner = ToolRunner(logger, session);
+    registry = ConnectionRegistry();
+    final connection = AppConnection(
+      name: 'app1',
+      connector: connector,
+      logger: logger,
+    );
+    registry.add(connection);
+    session = connection.session;
+    runner = ToolRunner(logger, registry);
   });
 
   Future<CallToolResult> call(
@@ -130,5 +140,24 @@ void main() {
 
     expect(result.isError, isTrue);
     expect(textOf(result), 'Enable log collection by …');
+  });
+
+  test('reports "not connected" when no app is connected', () async {
+    await registry.closeAll();
+    var ran = false;
+    final fn = runner.wrap('screen', (args, conn) async {
+      ran = true;
+      return textResult('ok');
+    });
+
+    final result = await call(fn);
+
+    expect(ran, isFalse);
+    expect(result.isError, isTrue);
+    expect(
+      textOf(result),
+      'screen failed: Not connected to any app. '
+      'Use app.connect tool first with the VM service URI.',
+    );
   });
 }

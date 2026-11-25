@@ -3,7 +3,7 @@ import 'package:pinocchio_mcp/src/fast/snapshot.dart';
 import 'package:pinocchio_mcp/src/fast/targeting.dart';
 import 'package:pinocchio_mcp/src/formatting.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
-import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
+import 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
 JsonSchema get _uidSchema => JsonSchema.string(
@@ -422,7 +422,7 @@ Duration parseTimeout(
 /// Whether the screen currently shows [q] (case-insensitive): some node's
 /// label, value, identifier, or ValueKey contains it. [q] must already be
 /// lower-cased. Powers `wait_for` / `wait_for_not`.
-Future<bool> screenContains(VmServiceConnector connector, String q) async {
+Future<bool> screenContains(AppConnector connector, String q) async {
   final resp = await connector.call(PinocchioExtensions.snapshot);
   return _treeContains((resp['tree'] as List?) ?? const [], q);
 }

@@ -1,6 +1,6 @@
 import 'package:logging/logging.dart' as logging;
 import 'package:pinocchio_mcp/src/fast/settle.dart';
-import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
+import 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
 
 final _log = logging.Logger('pinocchio.snapshot');
 
@@ -138,7 +138,7 @@ String sanitizeName(String raw) {
 /// poll: the semantics tree (uids, roles, names, states, ValueKeys attached by
 /// the binding) deduped to one line per real element, plus the route and the
 /// count of log lines added since [logsSince].
-Future<Snapshot> captureSnapshot(VmServiceConnector c, {int? logsSince}) async {
+Future<Snapshot> captureSnapshot(AppConnector c, {int? logsSince}) async {
   final sw = Stopwatch()..start();
   var polls = 0;
   final resp = await awaitSettled<Map<String, dynamic>>(() {

@@ -1,5 +1,5 @@
 import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
-import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
+import 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
 /// Registers the diagnostic, last-resort tools: `screenshot` and `logs`.

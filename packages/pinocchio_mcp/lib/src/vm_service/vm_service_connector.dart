@@ -3,53 +3,18 @@ import 'dart:async';
 import 'package:logging/logging.dart' as logging;
 import 'package:vm_service/vm_service.dart';
 import 'package:vm_service/vm_service_io.dart';
-import 'package:pinocchio_mcp/src/vm_service/pinocchio_extensions.dart';
+import 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
 
-// Callers pass these names to [VmServiceConnector.call].
-export 'package:pinocchio_mcp/src/vm_service/pinocchio_extensions.dart';
-
-/// Exception thrown when an operation is attempted without an active connection.
-class NotConnectedException implements Exception {
-  const NotConnectedException();
-
-  @override
-  String toString() =>
-      'Not connected to any app. Use app.connect tool first with the VM service URI.';
-}
-
-/// Exception thrown when a VM service extension call fails.
-class VmServiceExtensionException implements Exception {
-  VmServiceExtensionException(
-    this.message, {
-    this.errorCode,
-    this.error,
-    this.stackTrace,
-  });
-
-  final String message;
-  final int? errorCode;
-  final String? error;
-  final String? stackTrace;
-
-  @override
-  String toString() {
-    final buffer = StringBuffer(message);
-    if (error != null) {
-      buffer.write('\nError: $error');
-    }
-    if (stackTrace != null) {
-      buffer.write('\nStack trace: $stackTrace');
-    }
-    return buffer.toString();
-  }
-}
+export 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
 
 /// Manages the connection to a Flutter app's VM service and calls its
 /// `pinocchio.*` extensions via [VmServiceConnector.call].
-class VmServiceConnector {
-  VmServiceConnector() : _logger = logging.Logger('VmServiceConnector');
+class VmServiceConnector implements AppConnector {
+  VmServiceConnector([logging.Logger? logger])
+    : _logger = logger ?? logging.Logger('VmServiceConnector');
 
   final logging.Logger _logger;
+  final _done = Completer<void>();
   VmService? _service;
   String? _isolateId;
   StreamSubscription<Event>? _serviceEventSubscription;
@@ -57,22 +22,28 @@ class VmServiceConnector {
   final Map<String, String?> _registeredServices = {};
   final Map<String, List<Completer<String?>>> _pendingServiceRequests = {};
 
+  @override
+  Future<void> get done => _done.future;
+
   /// Returns true if currently connected to a VM service.
+  @override
   bool get isConnected => _service != null && _isolateId != null;
 
   /// Connects to a VM service at the given URI.
   ///
-  /// Throws an exception if connection fails.
+  /// Single-use: throws [StateError] if this connector was used before.
   Future<void> connect(String uri) async {
-    if (isConnected) {
-      _logger.warning('Already connected, disconnecting first');
-      await disconnect();
+    if (_service != null || _done.isCompleted) {
+      throw StateError(
+        'VmServiceConnector is single-use; create a new one per connection',
+      );
     }
 
     _logger.info('Connecting to VM service at $uri');
 
     try {
-      _service = await vmServiceConnectUri(uri);
+      final service = _service = await vmServiceConnectUri(uri);
+      unawaited(service.onDone.then((_) => _markDone()));
       _serviceEventSubscription = _service!.onServiceEvent.listen((e) {
         switch (e.kind) {
           case EventKind.kServiceRegistered:
@@ -103,7 +74,12 @@ class VmServiceConnector {
     }
   }
 
+  void _markDone() {
+    if (!_done.isCompleted) _done.complete();
+  }
+
   /// Disconnects from the current VM service.
+  @override
   Future<void> disconnect() async {
     if (_service != null) {
       _logger.info('Disconnecting from VM service');
@@ -116,6 +92,7 @@ class VmServiceConnector {
       _pendingServiceRequests.clear();
       _logger.fine('Disconnected');
     }
+    _markDone();
   }
 
   /// Returns a future that completes with the registered method name for the
@@ -156,15 +133,7 @@ class VmServiceConnector {
     }
   }
 
-  /// Calls the VM service extension [extensionName] (without the
-  /// [PinocchioExtensions.prefix]) and returns its JSON response.
-  ///
-  /// For built-in extensions pass a [PinocchioExtensions] constant, e.g.
-  /// `call(PinocchioExtensions.tap, {'key': 'submit'})`. App-supplied names
-  /// should go through [callCustomExtension], which validates them first.
-  ///
-  /// Throws [NotConnectedException] if not connected, or
-  /// [VmServiceExtensionException] if the extension fails or is missing.
+  @override
   Future<Map<String, dynamic>> call(
     String extensionName, [
     Map<String, dynamic> args = const {},
@@ -203,43 +172,11 @@ class VmServiceConnector {
     }
   }
 
-  /// Calls a custom VM service extension registered by the Flutter app.
-  ///
-  /// This is an escape hatch for calling app-specific extensions that are
-  /// not part of pinocchio's built-in tools. Unlike [call], it validates
-  /// [extensionName] first, so use it for names that come from the user.
-  ///
-  /// [extensionName] should not include the `ext.flutter.` prefix as it
-  /// is added automatically.
-  ///
-  /// Throws [ArgumentError] if [extensionName] is empty or already
-  /// contains the `ext.flutter.` prefix.
-  /// Throws [NotConnectedException] if not connected.
-  Future<Map<String, dynamic>> callCustomExtension(
-    String extensionName, [
-    Map<String, dynamic> args = const {},
-  ]) {
-    if (extensionName.isEmpty) {
-      throw ArgumentError.value(
-        extensionName,
-        'extensionName',
-        'must not be empty',
-      );
-    }
-    if (extensionName.startsWith(PinocchioExtensions.prefix)) {
-      throw ArgumentError.value(
-        extensionName,
-        'extensionName',
-        'must not include the "ext.flutter." prefix, it is added automatically',
-      );
-    }
-    return call(extensionName, args);
-  }
-
   /// Performs a hot reload of the Flutter app.
   ///
   /// Returns information about the reload result.
   /// Throws [NotConnectedException] if not connected.
+  @override
   Future<bool> hotReload() async {
     _ensureConnected();
 

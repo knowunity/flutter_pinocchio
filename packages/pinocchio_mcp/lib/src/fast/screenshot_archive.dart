@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:logging/logging.dart' as logging;
-import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
+import 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
 
 /// Persists a PNG of every settled screen to disk for later human review.
 ///
@@ -45,7 +45,7 @@ class ScreenshotArchive {
   /// Writes the current frame as the next numbered PNG plus a manifest line.
   /// Never throws.
   Future<void> capture(
-    VmServiceConnector connector, {
+    AppConnector connector, {
     required String action,
     String? route,
   }) async {

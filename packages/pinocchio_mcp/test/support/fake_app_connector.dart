@@ -1,0 +1,74 @@
+import 'dart:async';
+
+import 'package:pinocchio_mcp/src/version.g.dart' as v;
+import 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
+
+/// A scripted [AppConnector] that records [calls] and can [drop].
+class FakeAppConnector implements AppConnector {
+  FakeAppConnector({this.uri = 'ws://fake/ws', this.version = v.version});
+
+  final String uri;
+
+  String version;
+
+  List<Map<String, dynamic>> tree = [];
+
+  final calls = <String>[];
+
+  int disconnectCount = 0;
+
+  final _done = Completer<void>();
+  bool _connected = true;
+
+  @override
+  bool get isConnected => _connected;
+
+  @override
+  Future<void> get done => _done.future;
+
+  @override
+  Future<Map<String, dynamic>> call(
+    String extensionName, [
+    Map<String, dynamic> args = const {},
+  ]) async {
+    if (!_connected) throw const NotConnectedException();
+    calls.add(extensionName);
+    return switch (extensionName) {
+      PinocchioExtensions.getVersion => {'version': version},
+      PinocchioExtensions.snapshot => {'tree': tree},
+      _ => {},
+    };
+  }
+
+  @override
+  Future<bool> hotReload() async => true;
+
+  @override
+  Future<void> disconnect() async {
+    disconnectCount++;
+    _close();
+  }
+
+  /// Closes the connection from the app's side.
+  void drop() => _close();
+
+  void _close() {
+    _connected = false;
+    if (!_done.isCompleted) _done.complete();
+  }
+}
+
+/// A [ConnectorFactory] that keeps every connector it hands out in [opened].
+class FakeConnectorFactory {
+  final opened = <FakeAppConnector>[];
+
+  String version = v.version;
+
+  List<Map<String, dynamic>> tree = [];
+
+  Future<AppConnector> call(String uri, Object? logger) async {
+    final connector = FakeAppConnector(uri: uri, version: version)..tree = tree;
+    opened.add(connector);
+    return connector;
+  }
+}
