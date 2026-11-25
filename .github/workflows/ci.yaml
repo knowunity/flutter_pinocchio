@@ -7,13 +7,26 @@ on:
     branches: ['**']
 
 jobs:
-  analyze:
-    name: Analyze and Check
+  check:
+    name: Check (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     permissions:
       contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Pinned Flutter version: runs every check.
+          - name: pinned
+            flutter-version-file: .fvmrc
+            full: true
+          # Minimum supported Flutter/Dart: analyze and test only.
+          - name: min supported
+            flutter-version: '3.41.9'
+            full: false
 
     steps:
       - name: Clone repository
@@ -22,137 +35,63 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version-file: .fvmrc
+          flutter-version-file: ${{ matrix.flutter-version-file }}
+          flutter-version: ${{ matrix.flutter-version }}
           cache: true
 
-      - name: Install dependencies for tool
-        run: |
-          cd tool
-          dart pub get
-
-      - name: Install dependencies for pinocchio_mcp
-        run: |
-          cd packages/pinocchio_mcp
-          dart pub get
-
-      - name: Install dependencies for pinocchio_flutter
-        run: |
-          cd packages/pinocchio_flutter
-          flutter pub get
+      - name: Install dependencies
+        run: dart pub get
 
       - name: Check version.g.dart is in sync
+        if: matrix.full
         run: |
           dart tool/generate_version.dart
-          if ! git diff --exit-code packages/pinocchio_mcp/lib/src/version.g.dart; then
-            echo "ERROR: version.g.dart is out of sync. Please run 'dart tool/generate_version.dart' and commit the changes."
+          if ! git diff --exit-code -- '*version.g.dart'; then
+            echo "ERROR: version.g.dart is out of sync. Run 'dart tool/generate_version.dart' and commit the changes."
             exit 1
           fi
 
-      - name: Analyze pinocchio_mcp
-        run: |
-          cd packages/pinocchio_mcp
-          dart analyze --fatal-infos lib bin test tool
+      - name: Analyze
+        run: dart analyze --fatal-infos
 
-      - name: Analyze pinocchio_flutter
-        run: |
-          cd packages/pinocchio_flutter
-          flutter analyze --fatal-infos lib test
+      - name: Check formatting
+        if: matrix.full
+        run: dart format --output=none --set-exit-if-changed .
 
-      - name: Analyze example
+      - name: Run tests
         run: |
-          cd example
-          flutter analyze --fatal-infos .
-
-      - name: Analyze tool
-        run: |
-          cd tool
-          dart analyze --fatal-infos .
-
-      - name: Check formatting for pinocchio_mcp
-        run: |
-          cd packages/pinocchio_mcp
-          dart format --set-exit-if-changed lib bin test tool
-
-      - name: Check formatting for pinocchio_flutter
-        run: |
-          cd packages/pinocchio_flutter
-          dart format --set-exit-if-changed lib test
-
-      - name: Check formatting for tool
-        run: |
-          cd tool
-          dart format --set-exit-if-changed .
-
-      - name: Check formatting for example
-        run: |
-          cd example
-          dart format --set-exit-if-changed lib
-
-      - name: Run tests for pinocchio_mcp
-        run: |
-          cd packages/pinocchio_mcp
-          dart test
-
-      - name: Run tests for pinocchio_flutter
-        run: |
-          cd packages/pinocchio_flutter
-          flutter test --no-pub
+          failed=()
+          for pkg in packages/*/; do
+            [ -f "$pkg/pubspec.yaml" ] && [ -d "$pkg/test" ] || continue
+            echo "::group::Test $pkg"
+            if grep -q 'sdk: flutter' "$pkg/pubspec.yaml"; then
+              (cd "$pkg" && flutter test --no-pub) || failed+=("$pkg")
+            else
+              (cd "$pkg" && dart test) || failed+=("$pkg")
+            fi
+            echo "::endgroup::"
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "ERROR: tests failed in: ${failed[*]}"
+            exit 1
+          fi
 
       # Fails on any pub.dev validation warning (metadata, constraints, files).
-      - name: Publish dry-run for pinocchio_mcp
+      - name: Publish dry-run
+        if: matrix.full
         run: |
-          cd packages/pinocchio_mcp
-          dart pub publish --dry-run
-
-      - name: Publish dry-run for pinocchio_flutter
-        run: |
-          cd packages/pinocchio_flutter
-          flutter pub publish --dry-run
-
-  analyze-min-version:
-    name: Analyze (min supported Flutter/Dart)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    permissions:
-      contents: read
-
-    steps:
-      - name: Clone repository
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.41.9'
-          cache: true
-
-      - name: Install dependencies for pinocchio_mcp
-        run: |
-          cd packages/pinocchio_mcp
-          dart pub get
-
-      - name: Install dependencies for pinocchio_flutter
-        run: |
-          cd packages/pinocchio_flutter
-          flutter pub get
-
-      - name: Analyze pinocchio_mcp
-        run: |
-          cd packages/pinocchio_mcp
-          dart analyze --fatal-infos lib bin test tool
-
-      - name: Analyze pinocchio_flutter
-        run: |
-          cd packages/pinocchio_flutter
-          flutter analyze --fatal-infos lib test
-
-      - name: Run tests for pinocchio_mcp
-        run: |
-          cd packages/pinocchio_mcp
-          dart test
-
-      - name: Run tests for pinocchio_flutter
-        run: |
-          cd packages/pinocchio_flutter
-          flutter test --no-pub
+          failed=()
+          for pkg in packages/*/; do
+            [ -f "$pkg/pubspec.yaml" ] || continue
+            echo "::group::Publish dry-run $pkg"
+            if grep -q 'sdk: flutter' "$pkg/pubspec.yaml"; then
+              (cd "$pkg" && flutter pub publish --dry-run) || failed+=("$pkg")
+            else
+              (cd "$pkg" && dart pub publish --dry-run) || failed+=("$pkg")
+            fi
+            echo "::endgroup::"
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "ERROR: publish dry-run failed in: ${failed[*]}"
+            exit 1
+          fi
