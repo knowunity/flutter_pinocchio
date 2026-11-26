@@ -115,6 +115,82 @@ void main() {
     );
   });
 
+  // A paginated list keeps growing as it scrolls, so its end may never come
+  // within the attempt budget. A card scrolled away above must be searched
+  // for toward the start first.
+  group('ScrollSimulator.scrollUntilVisible in an endless list', () {
+    testWidgets(
+      'scrolls back to a card that was scrolled away and disposed',
+      timeout: _timeout,
+      (WidgetTester tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: _cardList(itemCount: null, controller: controller),
+            ),
+          ),
+        );
+        controller.jumpTo(2000);
+        await tester.pump();
+        expect(find.byKey(const ValueKey('card_2')), findsNothing);
+
+        final simulator = ScrollSimulator(
+          _CoordinateGestureDispatcher(tester),
+          WidgetFinder(),
+        );
+        await simulator.scrollUntilVisible(
+          const KeyMatcher('card_2'),
+          _configuration,
+        );
+        await tester.pump();
+
+        expect(
+          find.byKey(const ValueKey('card_2')).hitTestable(),
+          findsWidgets,
+        );
+      },
+    );
+
+    testWidgets(
+      'scrolls toward a card built just above the viewport',
+      timeout: _timeout,
+      (WidgetTester tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: _cardList(itemCount: null, controller: controller),
+            ),
+          ),
+        );
+        controller.jumpTo(2000);
+        await tester.pump();
+        // Built in the cache extent above the viewport, but not on screen.
+        expect(
+          find.byKey(const ValueKey('card_14'), skipOffstage: false),
+          findsWidgets,
+        );
+        expect(
+          find.byKey(const ValueKey('card_14')).hitTestable(),
+          findsNothing,
+        );
+
+        final dispatcher = _CoordinateGestureDispatcher(tester);
+        final simulator = ScrollSimulator(dispatcher, WidgetFinder());
+        await simulator.scrollUntilVisible(
+          const KeyMatcher('card_14'),
+          _configuration,
+        );
+
+        expect(controller.offset, lessThan(2000));
+        expect(dispatcher.dragCount, lessThan(5));
+      },
+    );
+  });
+
   // A keyed card can exist more than once in the element tree: in an
   // IndexedStack child that isn't shown, a kept-alive tab, or a route below
   // the current one. Only the copy on screen can become visible.
@@ -254,7 +330,7 @@ Widget _buildIndexedStackApp({ScrollController? visibleController}) {
 /// A lazily built list of tappable cards. Each card's key sits on a
 /// stateful wrapper that hands the same key to its child, as an impression
 /// tracker wrapping a visibility detector does.
-Widget _cardList({required int itemCount, ScrollController? controller}) {
+Widget _cardList({required int? itemCount, ScrollController? controller}) {
   return CustomScrollView(
     controller: controller,
     slivers: [

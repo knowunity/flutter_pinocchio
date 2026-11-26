@@ -51,16 +51,62 @@ class ScrollSimulator {
       AxisDirection.right => const Offset(-_delta, 0),
     };
     final maxScrollAttempts = _calculateMaxScrollAttempts(position);
+    final towardEnd = _startTowardEnd(
+      matcher,
+      configuration,
+      scrollable,
+      direction,
+      position,
+    );
 
     // Scroll until visible
     await _dragUntilVisible(
       matcher,
       scrollable,
       position,
-      initialMoveStep,
+      towardEnd ? initialMoveStep : -initialMoveStep,
+      towardEnd,
       maxScrollAttempts,
       configuration,
     );
+  }
+
+  /// Whether to search toward the end of the list first.
+  ///
+  /// A match that is built but off screen (in the cache extent) tells the
+  /// way. Without one, search toward the start first unless the list is
+  /// already there: that side is finite, while a paginated list keeps
+  /// growing at the end and may never reach it within the attempt budget.
+  bool _startTowardEnd(
+    WidgetMatcher matcher,
+    PinocchioConfiguration configuration,
+    Element scrollable,
+    AxisDirection direction,
+    ScrollPosition position,
+  ) {
+    final viewport = scrollable.renderObject;
+    if (viewport is RenderBox && viewport.hasSize && viewport.attached) {
+      for (final target in _widgetFinder.findAllElements(
+        matcher,
+        configuration,
+      )) {
+        final box = target.renderObject;
+        if (box is! RenderBox || !box.hasSize || !box.attached) continue;
+        final center = viewport.globalToLocal(
+          box.localToGlobal(box.size.center(Offset.zero)),
+        );
+        final (along, extent) = switch (axisDirectionToAxis(direction)) {
+          Axis.vertical => (center.dy, viewport.size.height),
+          Axis.horizontal => (center.dx, viewport.size.width),
+        };
+        // Leading edge = where the list starts: top/left, or bottom/right
+        // for a reversed list.
+        final reversed = axisDirectionIsReversed(direction);
+        if (along < 0) return reversed;
+        if (along > extent) return !reversed;
+      }
+    }
+    return position.extentBefore <= _positionEpsilon;
   }
 
   /// The [Scrollable] to drag: the nearest one around a match that is on
@@ -138,11 +184,12 @@ class ScrollSimulator {
     Element scrollable,
     ScrollPosition position,
     Offset initialMoveStep,
+    bool startTowardEnd,
     int maxScrollAttempts,
     PinocchioConfiguration configuration,
   ) async {
     var moveStep = initialMoveStep;
-    var searchingTowardEnd = true;
+    var searchingTowardEnd = startTowardEnd;
     var hasReversedDirection = false;
     var stalledAttempts = 0;
     var drags = 0;
@@ -164,7 +211,7 @@ class ScrollSimulator {
       if (atCurrentEdgeBeforeDrag) {
         if (!hasReversedDirection) {
           hasReversedDirection = true;
-          searchingTowardEnd = false;
+          searchingTowardEnd = !searchingTowardEnd;
           moveStep = -moveStep;
           stalledAttempts = 0;
           continue;
@@ -194,7 +241,7 @@ class ScrollSimulator {
       if (atCurrentEdgeAfterDrag) {
         if (!hasReversedDirection) {
           hasReversedDirection = true;
-          searchingTowardEnd = false;
+          searchingTowardEnd = !searchingTowardEnd;
           moveStep = -moveStep;
           stalledAttempts = 0;
           continue;
@@ -216,6 +263,7 @@ class ScrollSimulator {
         // We likely hit the edge in the current direction. Reverse once and
         // scan the opposite side of the list.
         hasReversedDirection = true;
+        searchingTowardEnd = !searchingTowardEnd;
         moveStep = -moveStep;
         stalledAttempts = 0;
         continue;
