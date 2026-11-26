@@ -20,6 +20,9 @@ class FakeAppConnector implements AppConnector {
 
   List<Map<String, dynamic>> tree = [];
 
+  /// What `snapshot` reports as the current route; left out when null.
+  String? route;
+
   final calls = <String>[];
 
   /// The args of each call in [calls], in the same order.
@@ -49,7 +52,7 @@ class FakeAppConnector implements AppConnector {
         'version': version,
         'platform': ?platform,
       },
-      PinocchioExtensions.snapshot => {'tree': tree},
+      PinocchioExtensions.snapshot => {'tree': tree, 'route': ?route},
       _ => {},
     };
   }

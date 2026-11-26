@@ -56,16 +56,19 @@ class FastSession {
   ///
   /// [expectChange] is false for read-only/idempotent results (connect, screen
   /// refresh) so an unchanged screen is not flagged as a missed action.
+  ///
+  /// [describe], when set, words the action line from the new snapshot and
+  /// whether the screen stayed the same (null without a previous snapshot),
+  /// instead of [action].
   Future<CallToolResult> buildResult(
     String action, {
     bool expectChange = true,
+    String Function(Snapshot snap, bool? unchanged)? describe,
   }) async {
     final snap = await captureSnapshot(connector, logsSince: lastLogCursor);
     final prev = lastSnapshot;
     lastSnapshot = snap;
     lastLogCursor = snap.logCursor ?? lastLogCursor;
-
-    await archive?.capture(connector, action: action, route: snap.route);
 
     var added = <String>{};
     var removed = 0;
@@ -77,6 +80,9 @@ class FastSession {
       removed = prevFp.difference(curFp).length;
       unchanged = added.isEmpty && removed == 0;
     }
+    if (describe != null) action = describe(snap, unchanged);
+
+    await archive?.capture(connector, action: action, route: snap.route);
 
     final newErrors = snap.newLogCount;
     final loading = _loadingEntry(snap);
