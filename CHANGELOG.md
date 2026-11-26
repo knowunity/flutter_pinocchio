@@ -1,4 +1,4 @@
-# Unreleased
+# 0.6.0
 
 - **Docs rewritten for outside readers.** The README installs from the public HTTPS repo URL and explains how Pinocchio differs from `marionette_mcp`. `docs/FEATURES.md` and `docs/LAYOUT_HEALTH.md` are merged into `docs/TOOL_SURFACE.md`, `docs/LEARNINGS.md` into `docs/PERFORMANCE.md`, and the slide deck in `docs/presentation/` is removed. Performance numbers are now relative to the `marionette_mcp` baseline.
 - **Semantics is the canonical targeting path.** `uid` and `label` targets act through semantics; the widget matcher stays only for `key`, `x,y`, the focused field, and raw gestures. `docs/TOOL_SURFACE.md` ("Targeting") lists what uses which.

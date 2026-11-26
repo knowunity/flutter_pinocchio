@@ -1,6 +1,6 @@
 name: pinocchio_mcp
 description: MCP server that drives a debug-mode Flutter app for AI agents, with compact semantic screen snapshots, uid-addressed taps and typing, waits, logs, and screenshots.
-version: 0.5.2
+version: 0.6.0
 repository: https://github.com/knowunity/flutter_pinocchio/tree/main/packages/pinocchio_mcp
 issue_tracker: https://github.com/knowunity/flutter_pinocchio/issues
 topics:

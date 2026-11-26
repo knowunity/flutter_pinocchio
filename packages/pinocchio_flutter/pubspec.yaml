@@ -1,6 +1,6 @@
 name: pinocchio_flutter
 description: In-app binding for the Pinocchio MCP server. Registers VM service extensions so AI agents can read the semantics tree and tap, type, scroll, and navigate.
-version: 0.5.2
+version: 0.6.0
 repository: https://github.com/knowunity/flutter_pinocchio/tree/main/packages/pinocchio_flutter
 issue_tracker: https://github.com/knowunity/flutter_pinocchio/issues
 topics:
