@@ -22,6 +22,9 @@ class FakeAppConnector implements AppConnector {
 
   final calls = <String>[];
 
+  /// The args of each call in [calls], in the same order.
+  final callArgs = <Map<String, dynamic>>[];
+
   int disconnectCount = 0;
 
   final _done = Completer<void>();
@@ -40,6 +43,7 @@ class FakeAppConnector implements AppConnector {
   ]) async {
     if (!_connected) throw const NotConnectedException();
     calls.add(extensionName);
+    callArgs.add(args);
     return switch (extensionName) {
       PinocchioExtensions.getVersion => {
         'version': version,
