@@ -1,5 +1,7 @@
 # Unreleased
 
+- **Extension failures show the real error.** The VM service reports every extension failure as "Server error" and puts the extension's text in the RPC error's `details`, which the server ignored. It now reads them: the exception the binding threw, or an app extension's own message (e.g. "Log out first to create a debug account"). The stack trace goes to the server log, not the tool result.
+  - VM-extension errors now read `<tool> failed: <error>` like every other tool failure, instead of the bare error text.
 - **`swipe` with a direction works for `uid`, `label`, and `x,y` targets.** The server turns those into coordinates, but the binding's `GestureDispatcher.swipe` looked the coordinates up as an element, which never matches, and failed with `Element matching {x: …, y: …} not found`. It now starts the swipe at the coordinates, as `tap` and `pinch_zoom` already did. Only `key` targets worked before.
 
 # 0.6.0

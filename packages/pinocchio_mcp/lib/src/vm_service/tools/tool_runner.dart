@@ -14,8 +14,10 @@ import 'package:pinocchio_mcp/src/vm_service/connection_registry.dart';
 /// and maps any throw to an error [CallToolResult] the same way for every tool:
 /// - [StaleUidException] → the message plus a fresh screen
 ///   ([FastSession.staleResult]), so the agent recovers in one turn;
-/// - [VmServiceExtensionException] → the VM service's own error text (it often
-///   carries setup instructions);
+/// - [VmServiceExtensionException] → `"<tool> failed: <error>"` with the
+///   extension's own error text (the exception the binding threw, or an app
+///   extension's message, which often carries setup instructions); the stack
+///   trace goes to the log only;
 /// - anything else, including [NotConnectedException] and
 ///   [AppSelectionException] → `"<tool> failed: <error>"`.
 ///
@@ -46,7 +48,7 @@ final class ToolRunner {
         result = await connection!.session.staleResult(e.message);
       } on VmServiceExtensionException catch (e, st) {
         (connection?.logger ?? _logger).warning('$name failed', e, st);
-        result = errorResult(e.error ?? e.message);
+        result = errorResult('$name failed: ${e.error ?? e.message}');
       } catch (e, st) {
         (connection?.logger ?? _logger).warning('$name failed', e, st);
         result = errorResult('$name failed: $e');

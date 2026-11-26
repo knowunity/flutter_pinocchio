@@ -261,9 +261,10 @@ Coordinates were **not** removed: they're demoted and nudged.
   binding's `pinocchio.semanticsAction`. For nodes without a usable semantics action: re-resolve by
   fingerprint, then tap the node's current rect by coordinates.
 - **Expected failures (stale id, bad action) come back as `{status: "Error", message}` results,
-  never as RPC errors.** An RPC error's `data.details` gets lost between the VM service and the
-  client (everything shows up as an opaque "Server error"). RPC errors are kept for catastrophic
-  cases.
+  never as RPC errors.** RPC errors are kept for real failures. The VM service reports each one as
+  a generic "Server error" and puts the extension's text in `data.details`; the server reads it
+  from there (the `exception` of the binding's JSON, or an app extension's plain message) and
+  returns `<tool> failed: <that text>`. Stack traces go to the server log only.
 - A uid is valid for the snapshot it came from. Since every action
   settles and returns a new snapshot, the agent always holds a fresh one.
 - Selection state needs both sides: the snapshot shows `[selected]` from semantics flags, and the app
