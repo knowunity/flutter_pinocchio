@@ -240,9 +240,11 @@ bool _scrolls(Entry e) =>
     e.id != null &&
     (e.actions.contains('scrollV') || e.actions.contains('scrollH'));
 
+/// The largest node that scrolls, skipping images: a full-screen background
+/// image can be scrollable (zoomable) and is larger than the list behind it.
 Entry? _largestScrollable(Snapshot snap) {
   Entry? best;
-  for (final e in snap.entries.where(_scrolls)) {
+  for (final e in snap.entries.where((e) => _scrolls(e) && e.role != 'image')) {
     if (best == null || e.area > best.area) best = e;
   }
   return best;
