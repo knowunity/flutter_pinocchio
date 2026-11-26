@@ -12,7 +12,7 @@ JsonSchema get _uidSchema => JsonSchema.string(
       'most reliable.',
 );
 
-/// Registers the v2 core-loop and navigation tools: `screen`, `tap`, `type`,
+/// Registers the core-loop and navigation tools: `screen`, `tap`, `type`,
 /// `wait_for`, `wait_for_not`, `navigate`, `back`, `scroll_to`.
 ///
 /// Every action waits for the UI to settle and returns the new screen as a

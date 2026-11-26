@@ -290,7 +290,7 @@ void _detectRenderIssue(
   // hidden TAP TARGET counts: an invisible button/control is a real reachability
   // bug, whereas opacity-0 decorative/animation layers (route transitions,
   // fade-in placeholders) are intentional and ubiquitous — flagging every one
-  // drowns the report (observed on every real screen in the Gate-5 run).
+  // drowns the report (they appear on almost every real screen).
   if (node is RenderOpacity && node.opacity < 0.01 && node.child != null) {
     final rect = _globalRect(node);
     final tag = rect == null ? null : _tappableTagByRect(nodes, rect);
@@ -370,7 +370,7 @@ Axis? _scrollAxisOf(RenderObject node) =>
 /// clipped — a **tappable, non-image** element materially cut by an enclosing
 /// non-scroll clip ([clip]), on an axis the element does NOT scroll along.
 ///
-/// Three guards keep this false-positive-free (tuned against the Gate-5 run):
+/// Three guards keep this false-positive-free:
 /// - tap targets only — a clipped *button/tab/text* is a bug; a clipped layout
 ///   box is not;
 /// - **not images** — images are routinely clipped by design (`BoxFit.cover`

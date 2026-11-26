@@ -14,7 +14,7 @@ class StaleUidException implements Exception {
   String toString() => message;
 }
 
-/// Target resolution and semantics-action dispatch for the v2 tool surface:
+/// Target resolution and semantics-action dispatch for the tools:
 /// `uid ≫ key > label ≫ x,y`. Operates on the session's last snapshot
 /// and connector, re-capturing (and refreshing [FastSession.lastSnapshot])
 /// when a uid/label is not in the current snapshot.

@@ -155,7 +155,7 @@ void main() {
     expect(
       textOf(result),
       'screen failed: Not connected to any app. '
-      'Use app.connect tool first with the VM service URI.',
+      'Use the connect tool first with the VM service URI.',
     );
   });
 }

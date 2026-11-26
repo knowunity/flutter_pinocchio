@@ -294,8 +294,8 @@ void main() {
     ) async {
       // Same geometry as the clipped-button test, but the cut element is an
       // Image (a tap target via GestureDetector). Images are routinely clipped
-      // by design, so this must not be flagged. Reproduces the Gate-5
-      // background-image false positive.
+      // by design (e.g. a cropped background image), so this must not be
+      // flagged.
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
@@ -337,7 +337,7 @@ void main() {
     ) async {
       // A horizontal ListView inside a ClipRect narrower than its content: the
       // item straddling the right edge is cut on the SCROLL axis — expected, the
-      // user scrolls to it. Reproduces the Gate-5 horizontal-pill false positive.
+      // user scrolls to it.
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
@@ -515,7 +515,7 @@ void main() {
       handle.dispose();
     });
 
-    // Gate 5 — defect harness: a single screen with known defects must report
+    // Defect harness: a single screen with known defects must report
     // exactly those, and known-good content must add no false positives.
     testWidgets('defect harness reports exactly the planted defects', (
       tester,

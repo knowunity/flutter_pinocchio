@@ -41,8 +41,8 @@ void registerLayoutTools(AppToolServer server, ToolRunner runner) {
           if (includeOverlap) 'include_overlap': 'true',
         });
       } on VmServiceExtensionException {
-        // The extension is missing when the app build predates Phase 5's
-        // binding — surface that clearly rather than as a generic failure.
+        // Report a failed layout-health call as its own error instead of a
+        // generic tool failure.
         return errorResult(
           'layout-health unavailable — this app build lacks '
           '${PinocchioExtensions.prefix}${PinocchioExtensions.layoutHealth} (needs pinocchio_flutter with '

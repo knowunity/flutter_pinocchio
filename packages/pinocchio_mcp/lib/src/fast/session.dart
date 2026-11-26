@@ -250,7 +250,7 @@ int? parseUid(Object? v) {
 }
 
 /// A short human label for the action result line, derived from the matcher
-/// args following the v2 addressing order: uid ≫ key > label ≫ x,y.
+/// args following the addressing order: uid ≫ key > label ≫ x,y.
 String describeTarget(Map<String, dynamic> args) {
   final uid = parseUid(args['uid']);
   if (uid != null) return 'e$uid';
