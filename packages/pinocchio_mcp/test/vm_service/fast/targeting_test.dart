@@ -305,6 +305,21 @@ void main() {
       expect(scrolls(), ['scrollLeft']);
     });
 
+    test('skips a scrollable image, even a larger one', () async {
+      connector.tree = [
+        {
+          'id': 300,
+          'role': 'image',
+          'rect': [0, 0, 400, 900],
+          'actions': ['scrollV'],
+        },
+        ..._listPage(['A']),
+      ];
+      connector.failIds = {100}; // stop after the first scroll
+      await expectLater(session.scrollToLabel('Target'), throwsStateError);
+      expect(connector.semCalls.first, (id: 100, action: 'scrollUp'));
+    });
+
     test('scrolls the largest scrollable', () async {
       connector.tree = [
         {
