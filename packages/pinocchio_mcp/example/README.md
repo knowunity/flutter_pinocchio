@@ -4,7 +4,7 @@ Install the server:
 
 ```bash
 dart pub global activate --source git https://github.com/knowunity/flutter_pinocchio.git \
-  --git-path packages/pinocchio_mcp --git-ref 0.6.0
+  --git-path packages/pinocchio_mcp --git-ref 0.6.1
 ```
 
 Register it with your MCP client. For Claude Code:

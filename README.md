@@ -41,7 +41,7 @@ registers as `pinocchio`, and the tool set is different.
 
 ```bash
 dart pub global activate --source git https://github.com/knowunity/flutter_pinocchio.git \
-  --git-path packages/pinocchio_mcp --git-ref 0.6.0
+  --git-path packages/pinocchio_mcp --git-ref 0.6.1
 ```
 
 This builds the `pinocchio_mcp` executable into `~/.pub-cache/bin`. Make sure that's on your `PATH`:
@@ -95,7 +95,7 @@ dependencies:
   pinocchio_flutter:
     git:
       url: https://github.com/knowunity/flutter_pinocchio.git
-      ref: "0.6.0"                    # the latest release tag
+      ref: "0.6.1"                    # the latest release tag
       path: packages/pinocchio_flutter
 ```
 
