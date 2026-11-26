@@ -21,8 +21,9 @@ class ScrollSimulator {
 
   /// Scrolls until the widget matching [matcher] is visible.
   ///
-  /// Finds the first [Scrollable] in the tree and scrolls it until the target
-  /// widget becomes visible or max attempts are exhausted.
+  /// Scrolls the [Scrollable] around the target (or, while the target isn't
+  /// built yet, the first on-screen [Scrollable] that can scroll) until any
+  /// widget matching [matcher] is hittable or max attempts are exhausted.
   ///
   /// Throws an [Exception] if:
   /// - The target widget is not found
@@ -62,28 +63,38 @@ class ScrollSimulator {
     );
   }
 
+  /// The [Scrollable] to drag: the nearest one around a match that is on
+  /// screen, else the first on-screen [Scrollable] with room to scroll.
+  ///
+  /// "On screen" means hittable: a [Scrollable] in a hidden [IndexedStack]
+  /// child or a route below the current one has a size but never receives
+  /// the drag, so scrolling it can't reveal anything.
   Element? _findScrollableElement(
     WidgetMatcher matcher,
     PinocchioConfiguration configuration,
   ) {
-    final initialTarget = _widgetFinder.findElement(matcher, configuration);
-    if (initialTarget != null) {
-      final ancestorScrollable = _findScrollableAncestor(initialTarget);
-      if (ancestorScrollable != null) {
-        return ancestorScrollable;
-      }
+    Element? offscreenAncestor;
+    for (final target in _widgetFinder.findAllElements(
+      matcher,
+      configuration,
+    )) {
+      final ancestor = _findScrollableAncestor(target);
+      if (ancestor == null) continue;
+      if (isElementHittable(ancestor)) return ancestor;
+      offscreenAncestor ??= ancestor;
     }
 
     final root = WidgetsBinding.instance.rootElement;
     if (root == null) {
-      return null;
+      return offscreenAncestor;
     }
 
     Element? fallbackScrollable;
     Element? scrollableWithRange;
+    Element? onscreenWithRange;
 
     void visit(Element element) {
-      if (scrollableWithRange != null) {
+      if (onscreenWithRange != null) {
         return;
       }
 
@@ -91,8 +102,11 @@ class ScrollSimulator {
         fallbackScrollable ??= element;
         final position = _tryResolveScrollPosition(element);
         if (position != null && _hasScrollableRange(position)) {
-          scrollableWithRange = element;
-          return;
+          scrollableWithRange ??= element;
+          if (isElementHittable(element)) {
+            onscreenWithRange = element;
+            return;
+          }
         }
       }
 
@@ -100,7 +114,10 @@ class ScrollSimulator {
     }
 
     visit(root);
-    return scrollableWithRange ?? fallbackScrollable;
+    return onscreenWithRange ??
+        offscreenAncestor ??
+        scrollableWithRange ??
+        fallbackScrollable;
   }
 
   Element? _findScrollableAncestor(Element element) {
@@ -128,12 +145,16 @@ class ScrollSimulator {
     var searchingTowardEnd = true;
     var hasReversedDirection = false;
     var stalledAttempts = 0;
+    var drags = 0;
 
     for (var i = 0; i < maxScrollAttempts; i++) {
-      // Find the target element
-      final target = _widgetFinder.findElement(targetMatcher, configuration);
-      // Check if target is visible
-      if (target != null && isElementHittable(target)) {
+      // Any match counts: the first one in tree order may be an offstage
+      // copy of the widget on screen.
+      final targets = _widgetFinder.findAllElements(
+        targetMatcher,
+        configuration,
+      );
+      if (targets.any(isElementHittable)) {
         return;
       }
 
@@ -162,6 +183,7 @@ class ScrollSimulator {
       final to = globalPosition + moveStep;
       final beforePosition = position.pixels;
       await _gestureDispatcher.drag(globalPosition, to);
+      drags++;
 
       final afterPosition = position.pixels;
       final moved = (afterPosition - beforePosition).abs() > _positionEpsilon;
@@ -203,8 +225,16 @@ class ScrollSimulator {
     }
 
     // Target still not visible after max scrolls
+    final matches = _widgetFinder
+        .findAllElements(targetMatcher, configuration)
+        .length;
+    final target = targetMatcher.toJson();
     throw StateError(
-      'Widget not found after $maxScrollAttempts scroll attempts',
+      matches == 0
+          ? 'Widget not found after $drags scroll attempts: nothing matches '
+                '$target'
+          : 'Widget not visible after $drags scroll attempts: $matches '
+                'element(s) match $target, none of them on screen',
     );
   }
 
