@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinocchio_flutter/pinocchio_flutter.dart';
@@ -112,6 +114,202 @@ void main() {
       },
     );
   });
+
+  // A keyed card can exist more than once in the element tree: in an
+  // IndexedStack child that isn't shown, a kept-alive tab, or a route below
+  // the current one. Only the copy on screen can become visible.
+  group('ScrollSimulator.scrollUntilVisible with an offstage duplicate', () {
+    testWidgets(
+      'finds a key-forwarding card on screen without a duplicate',
+      timeout: _timeout,
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(home: Scaffold(body: _cardList(itemCount: 40))),
+        );
+        final dispatcher = _CoordinateGestureDispatcher(tester);
+        final simulator = ScrollSimulator(dispatcher, WidgetFinder());
+
+        await simulator.scrollUntilVisible(
+          const KeyMatcher('card_1'),
+          _configuration,
+        );
+
+        expect(dispatcher.dragCount, 0);
+      },
+    );
+
+    testWidgets(
+      'finds a card on screen when a hidden IndexedStack child has the same key',
+      timeout: _timeout,
+      (WidgetTester tester) async {
+        await tester.pumpWidget(_buildIndexedStackApp());
+        final dispatcher = _CoordinateGestureDispatcher(tester);
+        final simulator = ScrollSimulator(dispatcher, WidgetFinder());
+
+        await simulator.scrollUntilVisible(
+          const KeyMatcher('card_1'),
+          _configuration,
+        );
+
+        expect(dispatcher.dragCount, 0);
+      },
+    );
+
+    testWidgets(
+      'scrolls the list on screen, not the hidden copy, to reach a card',
+      timeout: _timeout,
+      (WidgetTester tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _buildIndexedStackApp(visibleController: controller),
+        );
+        final dispatcher = _CoordinateGestureDispatcher(tester);
+        final simulator = ScrollSimulator(dispatcher, WidgetFinder());
+
+        await simulator.scrollUntilVisible(
+          const KeyMatcher('card_25'),
+          _configuration,
+        );
+        await tester.pump();
+
+        expect(controller.offset, greaterThan(0));
+        expect(
+          find.byKey(const ValueKey('card_25')).hitTestable(),
+          findsWidgets,
+        );
+      },
+    );
+
+    testWidgets(
+      'finds a card on screen when the route below has the same key',
+      timeout: _timeout,
+      (WidgetTester tester) async {
+        final navigatorKey = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: navigatorKey,
+            home: Scaffold(body: _cardList(itemCount: 40)),
+          ),
+        );
+        unawaited(
+          navigatorKey.currentState!.push(
+            MaterialPageRoute<void>(
+              builder: (_) => Scaffold(
+                appBar: AppBar(title: const Text('Results')),
+                body: _cardList(itemCount: 40),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final dispatcher = _CoordinateGestureDispatcher(tester);
+        final simulator = ScrollSimulator(dispatcher, WidgetFinder());
+
+        await simulator.scrollUntilVisible(
+          const KeyMatcher('card_1'),
+          _configuration,
+        );
+        expect(dispatcher.dragCount, 0);
+
+        await simulator.scrollUntilVisible(
+          const KeyMatcher('card_30'),
+          _configuration,
+        );
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('card_30')).hitTestable(),
+          findsWidgets,
+        );
+      },
+    );
+  });
+}
+
+/// A results screen like a search page: an app bar over an [IndexedStack]
+/// whose hidden first child holds the same keyed cards as the shown one.
+Widget _buildIndexedStackApp({ScrollController? visibleController}) {
+  return MaterialApp(
+    home: Scaffold(
+      appBar: AppBar(title: const Text('Search')),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(
+            child: IndexedStack(
+              index: 1,
+              children: [
+                _cardList(itemCount: 40),
+                _cardList(itemCount: 40, controller: visibleController),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A lazily built list of tappable cards. Each card's key sits on a
+/// stateful wrapper that hands the same key to its child, as an impression
+/// tracker wrapping a visibility detector does.
+Widget _cardList({required int itemCount, ScrollController? controller}) {
+  return CustomScrollView(
+    controller: controller,
+    slivers: [
+      SliverList(
+        delegate: SliverChildBuilderDelegate(
+          childCount: itemCount,
+          (context, index) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: _KeyForwardingCard(
+              key: ValueKey('card_$index'),
+              child: Material(
+                color: Colors.white,
+                child: InkWell(
+                  onTap: () {},
+                  child: SizedBox(height: 120, child: Text('Card $index')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _KeyForwardingCard extends StatefulWidget {
+  const _KeyForwardingCard({required Key key, required this.child})
+    : super(key: key);
+
+  final Widget child;
+
+  @override
+  State<_KeyForwardingCard> createState() => _KeyForwardingCardState();
+}
+
+class _KeyForwardingCardState extends State<_KeyForwardingCard> {
+  @override
+  Widget build(BuildContext context) =>
+      KeyedSubtree(key: widget.key, child: widget.child);
+}
+
+/// Drags from the point the simulator asks for, so the drag lands on whatever
+/// is on screen there (unlike [_WidgetTesterGestureDispatcher]).
+class _CoordinateGestureDispatcher extends GestureDispatcher {
+  _CoordinateGestureDispatcher(this._tester);
+
+  final WidgetTester _tester;
+  int dragCount = 0;
+
+  @override
+  Future<void> drag(Offset from, Offset to) async {
+    dragCount++;
+    await _tester.dragFrom(from, to - from);
+    await _tester.pump();
+  }
 }
 
 Widget _buildItemsApp({

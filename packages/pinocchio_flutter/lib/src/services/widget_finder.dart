@@ -22,6 +22,27 @@ class WidgetFinder {
     );
   }
 
+  /// Finds every element that matches the given [matcher], in tree order.
+  ///
+  /// A key can match more than one element: the same keyed widget in a
+  /// hidden [IndexedStack] child, a kept-alive tab, or a route below the
+  /// current one, or a widget that hands its key on to its child.
+  List<Element> findAllElements(
+    WidgetMatcher matcher,
+    PinocchioConfiguration configuration,
+  ) {
+    final found = <Element>[];
+
+    void visitor(Element element) {
+      if (matcher.matches(element, configuration)) found.add(element);
+      element.visitChildren(visitor);
+    }
+
+    final root = WidgetsBinding.instance.rootElement;
+    if (root != null) visitor(root);
+    return found;
+  }
+
   /// Finds the first element that matches the given [matcher] within the subtree
   /// rooted at the given [startElement].
   ///
