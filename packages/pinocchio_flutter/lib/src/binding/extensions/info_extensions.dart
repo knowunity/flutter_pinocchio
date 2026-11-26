@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_names.dart';
 import 'package:pinocchio_flutter/src/binding/pinocchio_extension_result.dart';
 import 'package:pinocchio_flutter/src/binding/register_extension_internal.dart';
@@ -30,7 +31,11 @@ void registerInfoExtensions({required LogStore? Function() logStoreProvider}) {
   registerInternalPinocchioExtension(
     name: PinocchioExtensionNames.getVersion,
     callback: (params) async {
-      return PinocchioExtensionResult.success({'version': v.version});
+      return PinocchioExtensionResult.success({
+        'version': v.version,
+        // Lets the server name the connection after the platform.
+        'platform': kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase(),
+      });
     },
   );
 

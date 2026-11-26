@@ -5,11 +5,18 @@ import 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
 
 /// A scripted [AppConnector] that records [calls] and can [drop].
 class FakeAppConnector implements AppConnector {
-  FakeAppConnector({this.uri = 'ws://fake/ws', this.version = v.version});
+  FakeAppConnector({
+    this.uri = 'ws://fake/ws',
+    this.version = v.version,
+    this.platform,
+  });
 
   final String uri;
 
   String version;
+
+  /// What `getVersion` reports as `platform`; left out when null.
+  String? platform;
 
   List<Map<String, dynamic>> tree = [];
 
@@ -34,7 +41,10 @@ class FakeAppConnector implements AppConnector {
     if (!_connected) throw const NotConnectedException();
     calls.add(extensionName);
     return switch (extensionName) {
-      PinocchioExtensions.getVersion => {'version': version},
+      PinocchioExtensions.getVersion => {
+        'version': version,
+        'platform': ?platform,
+      },
       PinocchioExtensions.snapshot => {'tree': tree},
       _ => {},
     };
@@ -64,10 +74,17 @@ class FakeConnectorFactory {
 
   String version = v.version;
 
+  /// Reported by the next connector; see [FakeAppConnector.platform].
+  String? platform;
+
   List<Map<String, dynamic>> tree = [];
 
   Future<AppConnector> call(String uri, Object? logger) async {
-    final connector = FakeAppConnector(uri: uri, version: version)..tree = tree;
+    final connector = FakeAppConnector(
+      uri: uri,
+      version: version,
+      platform: platform,
+    )..tree = tree;
     opened.add(connector);
     return connector;
   }

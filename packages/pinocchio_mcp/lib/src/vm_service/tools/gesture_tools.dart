@@ -12,7 +12,7 @@ JsonSchema get _uidSchema => JsonSchema.string(
 /// `double_tap`, `pinch_zoom`. Each addresses its target `uid ≫ key > label ≫
 /// x,y`, performs the gesture at that element through the widget matcher,
 /// waits for the UI to settle, and returns the new screen.
-void registerGestureTools(McpServer server, ToolRunner runner) {
+void registerGestureTools(AppToolServer server, ToolRunner runner) {
   server
     ..registerTool(
       'swipe',

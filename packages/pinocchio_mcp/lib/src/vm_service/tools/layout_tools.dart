@@ -8,7 +8,7 @@ import 'package:mcp_dart/mcp_dart.dart';
 /// answers "is this screen broken?" — a deterministic, numeric defect list read
 /// from the render tree, so the agent stops re-deriving overflow/off-screen
 /// facts from a screenshot.
-void registerLayoutTools(McpServer server, ToolRunner runner) {
+void registerLayoutTools(AppToolServer server, ToolRunner runner) {
   server.registerTool(
     'check_layout',
     description:

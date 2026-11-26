@@ -6,7 +6,7 @@ import 'package:mcp_dart/mcp_dart.dart';
 
 /// Registers the advanced escape hatch `extension`, for invoking app-specific
 /// VM service extensions that are not part of pinocchio's built-in surface.
-void registerExtensionTools(McpServer server, ToolRunner runner) {
+void registerExtensionTools(AppToolServer server, ToolRunner runner) {
   // Intentionally no readOnlyHint/idempotentHint — behavior depends entirely
   // on the target extension.
   server.registerTool(

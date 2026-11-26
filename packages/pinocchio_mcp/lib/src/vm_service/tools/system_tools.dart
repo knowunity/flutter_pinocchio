@@ -3,7 +3,7 @@ import 'package:mcp_dart/mcp_dart.dart';
 
 /// Registers MCP tools that control the Flutter app's dev workflow rather
 /// than its UI: `hot_reload`.
-void registerSystemTools(McpServer server, ToolRunner runner) {
+void registerSystemTools(AppToolServer server, ToolRunner runner) {
   server.registerTool(
     'hot_reload',
     description:

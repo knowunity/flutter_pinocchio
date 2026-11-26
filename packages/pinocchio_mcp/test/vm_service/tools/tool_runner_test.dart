@@ -51,6 +51,7 @@ void main() {
     registry = ConnectionRegistry();
     final connection = AppConnection(
       name: 'app1',
+      uri: 'ws://fake/ws',
       connector: connector,
       logger: logger,
     );

@@ -76,20 +76,20 @@ void main() {
     () async {
       await connect();
 
-      final connection = context.connections.single();
+      final connection = context.connections['app1']!;
       expect(connection.name, 'app1');
       expect(connection.logger.fullName, AppConnection.loggerName('app1'));
       expect(connection.connector, same(factory.opened.single));
     },
   );
 
-  test('a second connect replaces the first app', () async {
+  test('a second connect keeps the first app', () async {
     await connect('ws://127.0.0.1:1/ws');
     await connect('ws://127.0.0.1:2/ws');
 
-    expect(context.connections.length, 1);
-    expect(factory.opened.first.disconnectCount, 1);
-    expect(context.connections.single().connector, same(factory.opened.last));
+    expect(context.connections.names, ['app1', 'app2']);
+    expect(factory.opened.first.disconnectCount, 0);
+    expect(context.connections['app2']!.connector, same(factory.opened.last));
   });
 
   test('a version mismatch disconnects and leaves no connection', () async {
@@ -110,12 +110,12 @@ void main() {
   test('disconnect closes the app and succeeds even with none', () async {
     await connect();
 
-    final result = await context.disconnectAll();
+    final result = await context.disconnectApp(null);
     expect(textOf(result), 'Successfully disconnected from app');
     expect(factory.opened.single.disconnectCount, 1);
     expect(context.connections.isEmpty, isTrue);
 
-    final again = await context.disconnectAll();
+    final again = await context.disconnectApp(null);
     expect(textOf(again), 'Successfully disconnected from app');
   });
 
@@ -128,9 +128,9 @@ void main() {
     );
 
     await context.connectApp('ws://127.0.0.1:1/ws');
-    final first = context.connections.single().archive;
     await context.connectApp('ws://127.0.0.1:2/ws');
-    final second = context.connections.single().archive;
+    final first = context.connections['app1']!.archive;
+    final second = context.connections['app2']!.archive;
 
     expect(first, isNotNull);
     expect(second, isNotNull);

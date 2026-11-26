@@ -48,18 +48,20 @@ final class VmServiceContext {
 
   /// Registers all VM service related tools with the MCP server.
   ///
-  /// Connection lifecycle tools (`connect`, `disconnect`) are registered here
-  /// because they own the version-compatibility handshake with the binding
-  /// and don't fit the standard tool error-handling shape. Everything else
-  /// is delegated to themed registration functions, all wrapped by [runner].
+  /// Connection tools (`connect`, `disconnect`, `apps`) are registered here
+  /// because they manage the registry and own the version-compatibility
+  /// handshake with the binding. Everything else is delegated to themed
+  /// registration functions, all wrapped by [runner] and given the optional
+  /// `app` parameter by [AppToolServer].
   void registerTools(McpServer server) {
     _registerConnectionTools(server);
-    registerCoreTools(server, runner);
-    registerGestureTools(server, runner);
-    registerInspectionTools(server, runner);
-    registerLayoutTools(server, runner);
-    registerExtensionTools(server, runner);
-    registerSystemTools(server, runner);
+    final appTools = AppToolServer(server);
+    registerCoreTools(appTools, runner);
+    registerGestureTools(appTools, runner);
+    registerInspectionTools(appTools, runner);
+    registerLayoutTools(appTools, runner);
+    registerExtensionTools(appTools, runner);
+    registerSystemTools(appTools, runner);
   }
 
   void _registerConnectionTools(McpServer server) {
@@ -67,7 +69,12 @@ final class VmServiceContext {
       ..registerTool(
         'connect',
         description:
-            'Connects to a Flutter app via its VM service URI. This must be called before using any other tools. The VM service URI is typically in the format ws://127.0.0.1:PORT/ws and can be found in the Flutter app output when running in debug mode.',
+            'Connects to a Flutter app via its VM service URI and returns its '
+            'first screen. Must be called before any other tool. The URI looks '
+            'like ws://127.0.0.1:PORT/ws and is printed in the app output when '
+            'running in debug mode. Already connected apps stay connected: '
+            'connect several apps (e.g. two simulators) and pick one per call '
+            'with the "app" parameter.',
         annotations: const ToolAnnotations(title: 'Connect to App'),
         inputSchema: ToolInputSchema(
           properties: {
@@ -75,38 +82,74 @@ final class VmServiceContext {
               description:
                   'VM service URI (e.g., ws://127.0.0.1:8181/ws). This is printed in the Flutter app console when running in debug mode.',
             ),
+            'name': JsonSchema.string(
+              description:
+                  'Name to address this app by in the "app" parameter of '
+                  'other tools. Defaults to the platform ("ios", "android", '
+                  '…; "ios2" if taken), or "app1", "app2", … when unknown.',
+            ),
           },
           required: ['uri'],
         ),
-        callback: (args, extra) => connectApp(args['uri'] as String),
+        callback: (args, extra) =>
+            connectApp(args['uri'] as String, name: args['name'] as String?),
       )
       ..registerTool(
         'disconnect',
         description:
-            'Disconnects from the currently connected Flutter app. After disconnecting, you must call connect again to use any other tools.',
+            'Disconnects from a connected app. The other connected apps stay '
+            'connected.',
         annotations: const ToolAnnotations(title: 'Disconnect from App'),
+        inputSchema: ToolInputSchema(properties: {'app': appSchema}),
+        callback: (args, extra) => disconnectApp(args['app'] as String?),
+      )
+      ..registerTool(
+        'apps',
+        description:
+            'Lists the connected apps: the name to pass as "app" and the VM '
+            'service URI.',
+        annotations: const ToolAnnotations(
+          title: 'Connected Apps',
+          readOnlyHint: true,
+        ),
         inputSchema: const ToolInputSchema(properties: {}),
-        callback: (args, extra) => disconnectAll(),
+        callback: (args, extra) async => listApps(),
       );
   }
 
-  /// Body of the `connect` tool. Replaces any connected app.
-  Future<CallToolResult> connectApp(String uri) async {
+  /// Body of the `connect` tool. Adds a connection and keeps the existing
+  /// ones.
+  Future<CallToolResult> connectApp(String uri, {String? name}) async {
     _logger.info('Connecting to app at $uri');
 
-    try {
-      await connections.closeAll();
+    if (name != null) {
+      if (name.isEmpty) return errorResult('"name" must not be empty.');
+      if (connections[name] != null) return _nameTaken(name);
+    }
+    for (final c in connections.all) {
+      if (c.uri == uri) {
+        return errorResult(
+          'The app at $uri is already connected as "${c.name}". '
+          'Call disconnect with app "${c.name}" first to reconnect.',
+        );
+      }
+    }
 
-      final name = connections.defaultName();
-      final logger = logging.Logger(AppConnection.loggerName(name));
-      final connector = await _connectorFactory(uri, logger);
+    try {
+      // The name may come from the platform, known only after the handshake.
+      final connector = await _connectorFactory(
+        uri,
+        logging.Logger(
+          name == null ? 'pinocchio.app' : AppConnection.loggerName(name),
+        ),
+      );
 
       // Version compatibility check — unwind the connection on mismatch
       // so the next call to connect can start fresh.
+      final String? platform;
       try {
-        final bindingVersion =
-            (await connector.call(PinocchioExtensions.getVersion))['version']
-                as String;
+        final info = await connector.call(PinocchioExtensions.getVersion);
+        final bindingVersion = info['version'] as String;
         if (bindingVersion != v.version) {
           await connector.disconnect();
           return errorResult(
@@ -115,6 +158,7 @@ final class VmServiceContext {
             'Please ensure both packages are the same version.',
           );
         }
+        platform = info['platform'] as String?;
       } catch (err) {
         _logger.warning('Failed to check binding version', err);
         await connector.disconnect();
@@ -125,9 +169,18 @@ final class VmServiceContext {
         );
       }
 
+      // No await from here until `add`, so a parallel connect cannot take
+      // the same name in between.
+      if (name != null && connections[name] != null) {
+        await connector.disconnect();
+        return _nameTaken(name);
+      }
+      final appName = name ?? connections.freeName(platform);
+      final logger = logging.Logger(AppConnection.loggerName(appName));
       final screenshotDir = _screenshotDir;
       final connection = AppConnection(
-        name: name,
+        name: appName,
+        uri: uri,
         connector: connector,
         logger: logger,
         jsonMode: _jsonMode,
@@ -141,26 +194,61 @@ final class VmServiceContext {
       // first result also baselines the log cursor, so pre-existing logs are
       // not flagged as new.
       connection.archive?.startSession(uri);
-      return connection.session.buildResult(
-        'Connected to app at $uri.',
+      final others = [
+        for (final n in connections.names)
+          if (n != appName) '"$n"',
+      ];
+      final result = await connection.session.buildResult(
+        others.isEmpty
+            ? 'Connected to app at $uri.'
+            : 'Connected to app at $uri. Also connected: ${others.join(', ')}.',
         expectChange: false,
       );
+      return tagWithApp(result, appName, connections);
     } catch (err) {
       _logger.severe('Failed to connect to app', err);
       return errorResult('Failed to connect to app: $err');
     }
   }
 
-  /// Body of the `disconnect` tool.
-  Future<CallToolResult> disconnectAll() async {
-    _logger.info('Disconnecting from app');
+  CallToolResult _nameTaken(String name) => errorResult(
+    'An app named "$name" is already connected. Pick another name, or call '
+    'disconnect with app "$name" first.',
+  );
 
-    try {
-      await connections.closeAll();
+  /// Body of the `disconnect` tool: closes the app [app] names, or the only
+  /// one when [app] is null.
+  Future<CallToolResult> disconnectApp(String? app) async {
+    if (connections.isEmpty) {
       return textResult('Successfully disconnected from app');
+    }
+    try {
+      final connection = connections.resolve(app);
+      _logger.info('Disconnecting from app ${connection.name}');
+      await connections.remove(connection.name);
+      if (connections.isEmpty) {
+        return textResult('Successfully disconnected from app');
+      }
+      final remaining = connections.names.map((n) => '"$n"').join(', ');
+      return textResult(
+        'Successfully disconnected from app "${connection.name}". '
+        'Still connected: $remaining.',
+      );
+    } on AppSelectionException catch (e) {
+      return errorResult('disconnect failed: $e');
     } catch (err) {
       _logger.severe('Error during disconnect', err);
       return errorResult('Error during disconnect: $err');
     }
+  }
+
+  /// Body of the `apps` tool.
+  CallToolResult listApps() {
+    if (connections.isEmpty) {
+      return textResult('No app is connected. Use connect first.');
+    }
+    return textResult(
+      [for (final c in connections.all) '${c.name}  ${c.uri}'].join('\n'),
+    );
   }
 }

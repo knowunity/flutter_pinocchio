@@ -7,7 +7,7 @@ import 'package:mcp_dart/mcp_dart.dart';
 /// The settled snapshot returned by every action answers structure questions;
 /// these cover the residue — pixels (`screenshot`) and crash stack traces
 /// (`logs`, since new exceptions are auto-flagged in action results).
-void registerInspectionTools(McpServer server, ToolRunner runner) {
+void registerInspectionTools(AppToolServer server, ToolRunner runner) {
   server
     ..registerTool(
       'screenshot',

@@ -7,6 +7,7 @@ import 'package:pinocchio_mcp/src/vm_service/app_connector.dart';
 final class AppConnection {
   AppConnection({
     required this.name,
+    required this.uri,
     required this.connector,
     required this.logger,
     bool jsonMode = false,
@@ -20,6 +21,9 @@ final class AppConnection {
 
   /// Registry key, e.g. `app1`.
   final String name;
+
+  /// The VM service URI the app was connected at.
+  final String uri;
 
   final AppConnector connector;
 

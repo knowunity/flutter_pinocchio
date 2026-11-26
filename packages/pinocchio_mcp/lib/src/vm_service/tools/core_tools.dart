@@ -18,7 +18,7 @@ JsonSchema get _uidSchema => JsonSchema.string(
 /// Every action waits for the UI to settle and returns the new screen as a
 /// compact element list, so the agent never follows an action with a separate
 /// perception call. Targets are addressed `uid ≫ key > label ≫ x,y`.
-void registerCoreTools(McpServer server, ToolRunner runner) {
+void registerCoreTools(AppToolServer server, ToolRunner runner) {
   server
     ..registerTool(
       'screen',

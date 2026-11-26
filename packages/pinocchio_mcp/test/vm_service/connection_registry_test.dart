@@ -9,6 +9,7 @@ import '../support/fake_app_connector.dart';
 AppConnection _connection(String name, [FakeAppConnector? connector]) =>
     AppConnection(
       name: name,
+      uri: 'ws://fake/$name',
       connector: connector ?? FakeAppConnector(),
       logger: logging.Logger.detached(name),
     );
@@ -50,14 +51,23 @@ void main() {
     expect(() => registry.add(_connection('app1')), throwsArgumentError);
   });
 
-  test('defaultName picks the lowest free appN', () async {
-    expect(registry.defaultName(), 'app1');
+  test('freeName without a base picks the lowest free appN', () async {
+    expect(registry.freeName(), 'app1');
     registry
       ..add(_connection('app1'))
       ..add(_connection('app2'))
       ..add(_connection('app3'));
     await registry.remove('app2');
-    expect(registry.defaultName(), 'app2');
+    expect(registry.freeName(), 'app2');
+  });
+
+  test('freeName uses the base, then numbers it from 2', () {
+    expect(registry.freeName('ios'), 'ios');
+    registry.add(_connection('ios'));
+    expect(registry.freeName('ios'), 'ios2');
+    registry.add(_connection('ios2'));
+    expect(registry.freeName('ios'), 'ios3');
+    expect(registry.freeName('android'), 'android');
   });
 
   test('a dropped connection is removed; the others stay', () async {
@@ -119,28 +129,58 @@ void main() {
     expect(connector.disconnectCount, 1);
   });
 
-  group('single', () {
+  group('resolve', () {
     test('throws NotConnectedException when empty', () {
-      expect(registry.single, throwsA(isA<NotConnectedException>()));
+      expect(
+        () => registry.resolve(null),
+        throwsA(isA<NotConnectedException>()),
+      );
+      expect(
+        () => registry.resolve('ios'),
+        throwsA(isA<NotConnectedException>()),
+      );
     });
 
-    test('returns the only connection', () {
+    test('returns the only connection when no app is named', () {
       final only = _connection('app1');
       registry.add(only);
-      expect(registry.single(), same(only));
+      expect(registry.resolve(null), same(only));
     });
 
-    test('throws StateError naming the apps when more than one', () {
+    test('returns the named connection', () {
+      final android = _connection('android');
       registry
-        ..add(_connection('app1'))
-        ..add(_connection('app2'));
+        ..add(_connection('ios'))
+        ..add(android);
+      expect(registry.resolve('android'), same(android));
+    });
+
+    test('names the connected apps when none is chosen among several', () {
+      registry
+        ..add(_connection('ios'))
+        ..add(_connection('android'));
       expect(
-        registry.single,
+        () => registry.resolve(null),
         throwsA(
-          isA<StateError>().having(
+          isA<AppSelectionException>().having(
             (e) => e.message,
             'message',
-            contains('app1, app2'),
+            'Several apps are connected: "ios", "android". '
+                'Pass "app" to choose one.',
+          ),
+        ),
+      );
+    });
+
+    test('names the connected apps when the named one is unknown', () {
+      registry.add(_connection('ios'));
+      expect(
+        () => registry.resolve('web'),
+        throwsA(
+          isA<AppSelectionException>().having(
+            (e) => e.message,
+            'message',
+            'No app named "web" is connected. Connected apps: "ios".',
           ),
         ),
       );

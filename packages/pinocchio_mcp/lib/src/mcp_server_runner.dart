@@ -30,6 +30,12 @@ Usage:
 4. Use "wait_for" / "wait_for_not" for slow/streaming content instead of
    polling or sleeping.
 
+Several apps: "connect" each VM service URI; existing connections stay. Each
+app is named after its platform ("ios", "android", …) unless you pass "name";
+"apps" lists them. While more than one app is connected, pass "app" to every
+tool (a call without it fails and names the apps), and each result starts
+with an `app: <name>` line.
+
 Every action result includes the current `route:`, a `Δ:` line (what changed;
 `Δ: unchanged` means the action had no visible effect — wrong target, disabled
 control, or a native dialog covering the app), a `⚠` flag when new app errors
