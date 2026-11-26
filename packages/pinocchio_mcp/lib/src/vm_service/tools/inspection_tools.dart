@@ -39,17 +39,22 @@ void registerInspectionTools(AppToolServer server, ToolRunner runner) {
       'logs',
       description:
           'Application logs (errors and explicit log output) collected since '
-          'app start / last hot reload, newest last. Returns the last '
-          '$defaultLogLimit lines unless limit says otherwise. New exceptions '
-          'are auto-flagged in action results — this is the pull for '
-          'stack-trace detail.',
+          'app start / last hot reload, newest last. Returns at most the last '
+          '$defaultLogLines lines and $defaultLogChars characters unless '
+          'limit / max_chars say otherwise. New exceptions are auto-flagged '
+          'in action results — this is the pull for stack-trace detail.',
       annotations: const ToolAnnotations(title: 'Logs', readOnlyHint: true),
       inputSchema: ToolInputSchema(
         properties: {
           'limit': JsonSchema.integer(
             description:
-                'How many of the newest lines to return '
-                '(default $defaultLogLimit, 0 for all).',
+                'Most lines to return, newest first kept '
+                '(default $defaultLogLines, 0 for no line cap).',
+          ),
+          'max_chars': JsonSchema.integer(
+            description:
+                'Most characters to return '
+                '(default $defaultLogChars, 0 for no character cap).',
           ),
         },
       ),
@@ -62,45 +67,103 @@ void registerInspectionTools(AppToolServer server, ToolRunner runner) {
         // make the next action's `⚠` flag re-report these same entries.
         conn.lastLogCursor = (response['cursor'] as int?) ?? conn.lastLogCursor;
         return textResult(
-          formatLogs(logs, limit: parseLogLimit(args['limit'])),
+          formatLogs(
+            logs,
+            maxLines: parseLogCap(args['limit'], defaultLogLines),
+            maxChars: parseLogCap(args['max_chars'], defaultLogChars),
+          ),
         );
       }),
     );
 }
 
 /// Lines the `logs` tool returns when the agent doesn't pass `limit`. The
-/// binding keeps up to 1000, far more than fits in one tool result.
-const defaultLogLimit = 100;
+/// binding keeps up to 1000 entries, and one entry can span many lines (a
+/// boxed logger message, a stack trace).
+const defaultLogLines = 100;
 
-/// The `limit` argument of `logs`: [defaultLogLimit] when absent or not a
-/// number, null (no limit) for 0 or less.
-int? parseLogLimit(Object? value) {
-  final limit = switch (value) {
+/// Characters the `logs` tool returns when the agent doesn't pass
+/// `max_chars`.
+const defaultLogChars = 8000;
+
+/// A `logs` cap argument: [fallback] when absent or not a number, null (no
+/// cap) for 0 or less.
+int? parseLogCap(Object? value, int fallback) {
+  final cap = switch (value) {
     final num n => n.toInt(),
     final String s => int.tryParse(s),
     _ => null,
   };
-  if (limit == null) return defaultLogLimit;
-  return limit > 0 ? limit : null;
+  if (cap == null) return fallback;
+  return cap > 0 ? cap : null;
 }
 
-/// Renders the newest [limit] of [logs] (all when null), saying how many were
-/// left out.
-String formatLogs(List<Object?> logs, {required int? limit}) {
+/// Renders the newest of [logs] that fit in [maxLines] lines and [maxChars]
+/// characters (no cap when null), oldest first, saying what was left out.
+///
+/// Whole entries are kept. When even the newest entry doesn't fit, its first
+/// lines are shown: that is where the message and the top of a stack trace
+/// are.
+String formatLogs(
+  List<Object?> logs, {
+  required int? maxLines,
+  required int? maxChars,
+}) {
   if (logs.isEmpty) return 'No logs collected';
-  final shown = limit == null || logs.length <= limit
-      ? logs
-      : logs.sublist(logs.length - limit);
+
+  final shown = <String>[];
+  var lines = 0;
+  var chars = 0;
+  var cut = false;
+  for (final entry in logs.reversed) {
+    final text = '$entry';
+    final entryLines = '\n'.allMatches(text).length + 1;
+    final fitsLines = maxLines == null || lines + entryLines <= maxLines;
+    final fitsChars = maxChars == null || chars + text.length + 1 <= maxChars;
+    if (fitsLines && fitsChars) {
+      shown.add(text);
+      lines += entryLines;
+      chars += text.length + 1;
+      continue;
+    }
+    if (shown.isEmpty) {
+      shown.add(_head(text, maxLines: maxLines, maxChars: maxChars));
+      cut = true;
+    }
+    break;
+  }
+
   final count = logs.length;
-  final buffer = StringBuffer(
-    shown.length == count
-        ? '$count log entr${count == 1 ? 'y' : 'ies'}:\n'
-        : 'Last ${shown.length} of $count log entries (pass limit for more, '
-              '0 for all):\n',
-  );
-  buffer.writeln();
-  for (final log in shown) {
-    buffer.writeln(log);
+  final String header;
+  if (shown.length == count && !cut) {
+    header = '$count log entr${count == 1 ? 'y' : 'ies'}:';
+  } else {
+    final what = cut
+        ? 'The start of the newest of $count log entries'
+        : 'The newest ${shown.length} of $count log entries';
+    header =
+        '$what (capped at ${maxLines ?? 'all'} lines / '
+        '${maxChars ?? 'all'} characters; pass limit and max_chars for '
+        'more, 0 for no cap):';
+  }
+
+  final buffer = StringBuffer(header)
+    ..writeln()
+    ..writeln();
+  for (final text in shown.reversed) {
+    buffer.writeln(text);
   }
   return buffer.toString();
+}
+
+/// The first lines of [text] that fit in [maxLines] and [maxChars].
+String _head(String text, {required int? maxLines, required int? maxChars}) {
+  var head = text;
+  if (maxLines != null) {
+    head = head.split('\n').take(maxLines).join('\n');
+  }
+  if (maxChars != null && head.length > maxChars) {
+    head = head.substring(0, maxChars);
+  }
+  return '$head\n… (${text.length - head.length} more characters)';
 }
