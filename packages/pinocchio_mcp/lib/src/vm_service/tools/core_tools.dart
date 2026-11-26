@@ -330,10 +330,18 @@ void registerCoreTools(AppToolServer server, ToolRunner runner) {
       ),
       callback: runner.wrap('navigate', (args, conn) async {
         final connector = conn.connector;
-        await connector.call(PinocchioExtensions.openDeepLink, {
-          'link': args['route'] as String,
-        });
-        return conn.buildResult('Navigated to ${args['route']}.');
+        final route = args['route'] as String;
+        final before = conn.lastSnapshot?.route;
+        await connector.call(PinocchioExtensions.openDeepLink, {'link': route});
+        return conn.buildResult(
+          'Navigated to $route.',
+          describe: (snap, unchanged) => navigateOutcome(
+            route,
+            before: before,
+            after: snap.route,
+            unchanged: unchanged,
+          ),
+        );
       }),
     )
     ..registerTool(
@@ -430,4 +438,25 @@ bool _treeContains(List<dynamic> tree, String q) {
     if (_treeContains((node['children'] as List?) ?? const [], q)) return true;
   }
   return false;
+}
+
+/// The action line for `navigate` to [requested]: a success, unless the
+/// route and the screen stayed the same although another route was asked
+/// for (the app ignored the deep link).
+String navigateOutcome(
+  String requested, {
+  required String? before,
+  required String? after,
+  required bool? unchanged,
+}) {
+  final ignored =
+      unchanged == true &&
+      before != null &&
+      after == before &&
+      requested != before &&
+      Uri.tryParse(requested)?.path != before;
+  return ignored
+      ? 'Navigation to $requested had no effect: still on $before. The app '
+            'did not open that route from this screen.'
+      : 'Navigated to $requested.';
 }

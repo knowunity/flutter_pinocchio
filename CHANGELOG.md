@@ -1,5 +1,6 @@
 # Unreleased
 
+- **`navigate` no longer reports success when the app ignored the route.** When the route and the screen stay the same although another route was asked for, the result reads `Navigation to /x had no effect: still on /y.` instead of `Navigated to /x.`
 - **`logs` returns at most 100 lines and 8,000 characters by default.** Without a limit it returned the whole buffer (up to 1000 entries, 125k+ characters), more than an agent's tool-result limit. The caps count physical lines and characters, not entries, since one entry can be a boxed logger message or a long stack trace. It keeps the newest whole entries; when even the newest one doesn't fit, it shows that entry's first lines. New `limit` and `max_chars` parameters raise the caps (`0` for no cap), and the result says what was left out.
 - **`scroll_to(label:)` no longer scrolls a full-screen image.** It scrolls the largest scrollable node to reach a label that isn't built yet, and a zoomable background image could be larger than the list. Nodes with role `image` are now skipped.
   - The snapshot no longer merges two scroll containers at the same spot, such as a full-screen page view and the list inside it. After a scroll could line them up, the list was folded into the page view and `scroll_to` failed with "the scrollable disappeared".
