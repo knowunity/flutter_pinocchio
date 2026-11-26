@@ -1,0 +1,12 @@
+Pinocchio
+Copyright 2026 Knowunity
+
+This product is a fork of marionette_mcp by LeanCode
+(https://github.com/leancodepl/marionette_mcp), licensed under the
+Apache License, Version 2.0. See LICENSE.
+
+The original files have been modified by Knowunity. Changes include
+renaming every package, identifier, and VM-service extension to
+pinocchio_*, a new MCP tool surface, server-side settling,
+loading-wait, and layout-health detection. See CHANGELOG.md for the
+full list of changes since the fork.
