@@ -86,13 +86,17 @@ Map<String, dynamic> _node(int id, String label) => {
   'actions': ['tap'],
 };
 
-/// A vertical list (node 100) showing [labels] as buttons 1..n.
-List<Map<String, dynamic>> _listPage(List<String> labels) => [
+/// A vertical list (node 100) showing [labels] as buttons 1..n. [actions]
+/// are the list's semantics actions.
+List<Map<String, dynamic>> _listPage(
+  List<String> labels, {
+  List<String> actions = const ['scrollV'],
+}) => [
   {
     'id': 100,
     'role': 'group',
     'rect': [0, 0, 400, 800],
-    'actions': ['scrollV'],
+    'actions': actions,
   },
   for (final (i, label) in labels.indexed) _node(i + 1, label),
 ];
@@ -318,6 +322,49 @@ void main() {
       connector.failIds = {100}; // stop after the first scroll
       await expectLater(session.scrollToLabel('Target'), throwsStateError);
       expect(connector.semCalls.first, (id: 100, action: 'scrollUp'));
+    });
+
+    test('searches toward the start first when the list can go back', () async {
+      // A paginated list: far more pages ahead than the scroll budget.
+      const both = ['scrollV', 'scrollUp', 'scrollDown'];
+      connector.pages = [
+        _listPage(['Target'], actions: both),
+        for (var i = 1; i < 60; i++) _listPage(['Item $i'], actions: both),
+      ];
+      connector.page = 2;
+      final e = await session.scrollToLabel('Target');
+      expect(e.name, 'Target');
+      expect(scrolls(), ['scrollDown', 'scrollDown']);
+    });
+
+    test('scrolls a list that lines up with a scrollable image', () async {
+      connector.tree = [
+        {
+          'id': 2,
+          'role': 'image',
+          'rect': [0, 0, 400, 800],
+          'actions': ['tap', 'scrollV', 'scrollH'],
+        },
+        {
+          'id': 152,
+          'role': 'group',
+          'rect': [0, 4, 400, 796],
+          'actions': ['scrollV'],
+        },
+      ];
+      connector.failIds = {152}; // stop after the first scroll
+      await expectLater(session.scrollToLabel('Target'), throwsStateError);
+      expect(connector.semCalls.first, (id: 152, action: 'scrollUp'));
+    });
+
+    test('ignores bidi isolates around names', () async {
+      connector.tree = [
+        _node(1, 'Biology · \u2068Emma Kanner\u2069 · 484 views'),
+      ];
+      final e = await session.scrollToLabel(
+        'biology · emma kanner · 484 views',
+      );
+      expect(e.id, 1);
     });
 
     test('scrolls the largest scrollable', () async {

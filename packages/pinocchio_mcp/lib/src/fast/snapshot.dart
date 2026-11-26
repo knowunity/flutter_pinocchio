@@ -56,6 +56,10 @@ class Entry {
   num get cy => rect[1] + rect[3] / 2;
   num get area => rect[2] * rect[3];
 
+  /// Whether the node scrolls (has semantics scroll actions).
+  bool get scrolls =>
+      actions.contains('scrollV') || actions.contains('scrollH');
+
   /// Identity used for delta detection between snapshots. Includes states and
   /// value so a toggle/selection flip registers as a change, not "unchanged".
   String get fingerprint => '$id|$role|$name|$key|${states.join(',')}|$value';
@@ -218,7 +222,10 @@ List<Entry> collapseOverlapping(List<Entry> raw) {
       final sameSpot = (m.cx - e.cx).abs() <= 8 && (m.cy - e.cy).abs() <= 8;
       final nameCompatible =
           m.name.isEmpty || e.name.isEmpty || m.name == e.name;
-      if (sameSpot && nameCompatible) {
+      // Two scroll containers at the same spot (a full-screen page view and
+      // the list inside it) are different targets for scroll_to.
+      final bothScroll = m.scrolls && e.scrolls;
+      if (sameSpot && nameCompatible && !bothScroll) {
         home = m;
         break;
       }

@@ -315,6 +315,12 @@ List<String> _semanticsActions(SemanticsData d) {
     if (d.hasAction(SemanticsAction.scrollLeft) ||
         d.hasAction(SemanticsAction.scrollRight))
       'scrollH',
+    // The directions themselves: which way a list can still move tells the
+    // server whether it is scrolled away from its start.
+    if (d.hasAction(SemanticsAction.scrollUp)) 'scrollUp',
+    if (d.hasAction(SemanticsAction.scrollDown)) 'scrollDown',
+    if (d.hasAction(SemanticsAction.scrollLeft)) 'scrollLeft',
+    if (d.hasAction(SemanticsAction.scrollRight)) 'scrollRight',
     if (d.hasAction(SemanticsAction.increase) ||
         d.hasAction(SemanticsAction.decrease))
       'adjust',

@@ -18,6 +18,44 @@ List<Map<String, dynamic>> _flatten(Map<String, dynamic> node) {
 
 void main() {
   group('describeSemanticsNodeForTest', () {
+    testWidgets('reports which way a scrolled list can still move', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView.builder(
+              controller: controller,
+              itemCount: 100,
+              itemBuilder: (_, i) =>
+                  SizedBox(height: 80, child: Text('Item $i')),
+            ),
+          ),
+        ),
+      );
+
+      List<String> listActions() {
+        final root =
+            tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!;
+        final nodes = _flatten(describeSemanticsNodeForTest(root));
+        return nodes
+            .map((n) => (n['actions'] as List?)?.cast<String>() ?? const [])
+            .firstWhere((a) => a.contains('scrollV'));
+      }
+
+      expect(listActions(), containsAll(['scrollV', 'scrollUp']));
+      expect(listActions(), isNot(contains('scrollDown')));
+
+      controller.jumpTo(1000);
+      await tester.pumpAndSettle();
+      expect(listActions(), containsAll(['scrollUp', 'scrollDown']));
+
+      handle.dispose();
+    });
+
     testWidgets('maps roles, states, and actions for common controls', (
       tester,
     ) async {
