@@ -1,16 +1,31 @@
-# counter
+# Example
 
-A new Flutter project.
+Install the server:
 
-## Getting Started
+```bash
+dart pub global activate --source git https://github.com/knowunity/flutter_pinocchio.git \
+  --git-path packages/pinocchio_mcp --git-ref 0.5.2
+```
 
-This project is a starting point for a Flutter application.
+Register it with your MCP client. For Claude Code:
 
-A few resources to get you started if this is your first Flutter project:
+```bash
+claude mcp add --scope user --transport stdio pinocchio -- "$HOME/.pub-cache/bin/pinocchio_mcp"
+```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Other clients take a JSON config. Use the absolute path:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```json
+{
+  "mcpServers": {
+    "pinocchio": { "command": "/Users/<you>/.pub-cache/bin/pinocchio_mcp", "args": [] }
+  }
+}
+```
+
+Then add [`pinocchio_flutter`](https://github.com/knowunity/flutter_pinocchio/tree/main/packages/pinocchio_flutter)
+to your app, run it in debug mode, and ask your agent to connect to the VM service URI that
+`flutter run` prints.
+
+A full multi-page app to try it on lives in the repository's
+[`example/`](https://github.com/knowunity/flutter_pinocchio/tree/main/example) folder.

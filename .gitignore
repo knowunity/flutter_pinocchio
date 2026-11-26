@@ -4,6 +4,11 @@
 .packages
 build/
 
+# Flutter plugin registrants (regenerated on pub get / build)
+**/macos/Flutter/GeneratedPluginRegistrant.swift
+**/linux/flutter/generated_plugin*
+**/windows/flutter/generated_plugin*
+
 # IDE
 .idea/
 *.iml
