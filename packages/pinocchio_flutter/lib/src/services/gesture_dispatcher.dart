@@ -236,7 +236,8 @@ class GestureDispatcher {
   /// [direction] for [distance] pixels.
   ///
   /// The swipe starts from the center of the matched element and moves in the
-  /// specified direction.
+  /// specified direction. If [matcher] is a [CoordinatesMatcher], it starts
+  /// at those coordinates without searching the widget tree.
   Future<void> swipe(
     WidgetMatcher matcher,
     WidgetFinder widgetFinder,
@@ -244,6 +245,30 @@ class GestureDispatcher {
     required String direction,
     double distance = 200.0,
   }) async {
+    final start = matcher is CoordinatesMatcher
+        ? matcher.offset
+        : _centerOfElement(matcher, widgetFinder, configuration);
+
+    final end = switch (direction) {
+      'left' => start + Offset(-distance, 0),
+      'right' => start + Offset(distance, 0),
+      'up' => start + Offset(0, -distance),
+      'down' => start + Offset(0, distance),
+      _ => throw ArgumentError(
+        'Invalid direction: $direction. '
+        'Must be one of: left, right, up, down',
+      ),
+    };
+
+    await drag(start, end);
+  }
+
+  /// The global center of the first element matching [matcher].
+  Offset _centerOfElement(
+    WidgetMatcher matcher,
+    WidgetFinder widgetFinder,
+    PinocchioConfiguration configuration,
+  ) {
     final element = widgetFinder.findElement(matcher, configuration);
 
     if (element == null) {
@@ -260,20 +285,7 @@ class GestureDispatcher {
     }
 
     final center = renderObject.size.center(Offset.zero);
-    final start = renderObject.localToGlobal(center);
-
-    final end = switch (direction) {
-      'left' => start + Offset(-distance, 0),
-      'right' => start + Offset(distance, 0),
-      'up' => start + Offset(0, -distance),
-      'down' => start + Offset(0, distance),
-      _ => throw ArgumentError(
-        'Invalid direction: $direction. '
-        'Must be one of: left, right, up, down',
-      ),
-    };
-
-    await drag(start, end);
+    return renderObject.localToGlobal(center);
   }
 
   /// Simulates a pinch zoom gesture centered on an element matching [matcher].

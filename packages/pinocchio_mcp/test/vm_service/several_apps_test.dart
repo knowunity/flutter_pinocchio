@@ -3,54 +3,7 @@ import 'package:pinocchio_mcp/src/vm_service/vm_service_context.dart';
 import 'package:test/test.dart';
 
 import '../support/fake_app_connector.dart';
-
-/// Records what [VmServiceContext.registerTools] registers, so a test can read
-/// the schemas and call the tools the way an MCP client would.
-class _RecordingServer extends McpServer {
-  _RecordingServer() : super(const Implementation(name: 'test', version: '0'));
-
-  final schemas = <String, ToolInputSchema?>{};
-  final callbacks = <String, ToolFunction>{};
-
-  @override
-  RegisteredTool registerTool(
-    String name, {
-    String? title,
-    String? description,
-    ToolInputSchema? inputSchema,
-    ToolOutputSchema? outputSchema,
-    ToolAnnotations? annotations,
-    Map<String, dynamic>? meta,
-    required ToolFunction callback,
-  }) {
-    schemas[name] = inputSchema;
-    callbacks[name] = callback;
-    return super.registerTool(
-      name,
-      title: title,
-      description: description,
-      inputSchema: inputSchema,
-      outputSchema: outputSchema,
-      annotations: annotations,
-      meta: meta,
-      callback: callback,
-    );
-  }
-}
-
-/// The tools never read the request context, so an inert one will do.
-final _extra = RequestHandlerExtra(
-  signal: BasicAbortController().signal,
-  requestId: 1,
-  sendNotification: (notification, {relatedTask}) async {},
-  sendRequest: <T extends BaseResultData>(request, resultFactory, options) =>
-      throw UnimplementedError(),
-);
-
-List<String> textsOf(CallToolResult r) => [
-  for (final c in r.content)
-    if (c is TextContent) c.text,
-];
+import '../support/recording_server.dart';
 
 /// Lets the registry's `done` listeners run.
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
@@ -58,19 +11,19 @@ Future<void> _settle() => Future<void>.delayed(Duration.zero);
 void main() {
   late FakeConnectorFactory factory;
   late VmServiceContext context;
-  late _RecordingServer server;
+  late RecordingServer server;
 
   setUp(() {
     factory = FakeConnectorFactory();
     context = VmServiceContext(connectorFactory: factory.call);
-    server = _RecordingServer();
+    server = RecordingServer();
     context.registerTools(server);
   });
 
   Future<CallToolResult> tool(
     String name, [
     Map<String, dynamic> args = const {},
-  ]) async => await server.callbacks[name]!(args, _extra);
+  ]) async => await server.callbacks[name]!(args, toolExtra);
 
   Future<void> connectAs(String platform, String uri) async {
     factory.platform = platform;

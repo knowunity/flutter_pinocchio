@@ -1,3 +1,7 @@
+# Unreleased
+
+- **`swipe` with a direction works for `uid`, `label`, and `x,y` targets.** The server turns those into coordinates, but the binding's `GestureDispatcher.swipe` looked the coordinates up as an element, which never matches, and failed with `Element matching {x: …, y: …} not found`. It now starts the swipe at the coordinates, as `tap` and `pinch_zoom` already did. Only `key` targets worked before.
+
 # 0.6.0
 
 - **Docs rewritten for outside readers.** The README installs from the public HTTPS repo URL and explains how Pinocchio differs from `marionette_mcp`. `docs/FEATURES.md` and `docs/LAYOUT_HEALTH.md` are merged into `docs/TOOL_SURFACE.md`, `docs/LEARNINGS.md` into `docs/PERFORMANCE.md`, and the slide deck in `docs/presentation/` is removed. Performance numbers are now relative to the `marionette_mcp` baseline.

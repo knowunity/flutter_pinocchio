@@ -576,6 +576,49 @@ void main() {
     });
 
     testWidgets(
+      'swipe with coordinates starts at those coordinates',
+      timeout: _timeout,
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: Center(child: Text('Hello'))),
+          ),
+        );
+
+        final events = <PointerEvent>[];
+        GestureBinding.instance.pointerRouter.addGlobalRoute(events.add);
+        addTearDown(
+          () => GestureBinding.instance.pointerRouter.removeGlobalRoute(
+            events.add,
+          ),
+        );
+
+        final dispatcher = GestureDispatcher();
+        Object? caughtError;
+        await tester.runAsync(() async {
+          try {
+            await dispatcher.swipe(
+              const CoordinatesMatcher(200, 500),
+              WidgetFinder(),
+              const PinocchioConfiguration(),
+              direction: 'up',
+              distance: 300.0,
+            );
+          } catch (e) {
+            caughtError = e;
+          }
+        });
+        await tester.pump();
+
+        expect(caughtError, isNull);
+        final downEvent = events.whereType<PointerDownEvent>().single;
+        final upEvent = events.whereType<PointerUpEvent>().single;
+        expect(downEvent.position, const Offset(200, 500));
+        expect(upEvent.position, const Offset(200, 200));
+      },
+    );
+
+    testWidgets(
       'swipe with invalid direction throws ArgumentError',
       timeout: _timeout,
       (WidgetTester tester) async {
