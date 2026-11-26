@@ -127,6 +127,27 @@ void main() {
       expect(out.single.actions, contains('tap'));
     });
 
+    test('keeps two scroll containers at the same spot apart', () {
+      // A full-screen page view (exposed as an image) and the results list
+      // inside it: scroll_to(label:) must still see the list.
+      final pageView = Entry(
+        id: 2,
+        role: 'image',
+        name: '',
+        actions: ['tap', 'scrollV', 'scrollH'],
+        rect: [0, 0, 400, 800],
+      );
+      final list = Entry(
+        id: 152,
+        role: 'group',
+        name: '',
+        actions: ['scrollV'],
+        rect: [0, 4, 400, 796],
+      );
+      final out = collapseOverlapping([pageView, list]);
+      expect(out.map((e) => e.id), [2, 152]);
+    });
+
     test('does not merge nodes that are far apart', () {
       final a = Entry(id: 1, role: 'button', name: 'A', rect: [0, 0, 40, 40]);
       final b = Entry(

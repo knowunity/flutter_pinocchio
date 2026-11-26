@@ -51,21 +51,25 @@ extension FastTargeting on FastSession {
   /// Scrolls until an element labeled [query] is in the semantics tree, then
   /// brings it on screen with `showOnScreen`. Reaches into lazy lists whose
   /// items aren't built yet: scrolls the largest scrollable node with
-  /// semantics scroll actions, re-capturing after each step. Tries forward
-  /// first, reverses once when the screen stops changing, and gives up after
-  /// both ends or [maxScrolls] steps.
+  /// semantics scroll actions, re-capturing after each step.
+  ///
+  /// Starts toward the start of the list when it can still scroll back (that
+  /// side is finite; a paginated list may never reach its end), else toward
+  /// the end. Reverses once when the screen stops changing, and gives up
+  /// after both ends or [maxScrolls] steps.
   Future<Entry> scrollToLabel(String query, {int maxScrolls = 30}) async {
     var snap = lastSnapshot = await captureSnapshot(connector);
-    final scrollableId = _largestScrollable(snap)?.id;
+    var scrollable = _largestScrollable(snap);
     var hits = _labelHits(snap, query);
-    if (hits.isEmpty && scrollableId == null) {
+    if (hits.isEmpty && scrollable == null) {
       throw StateError(
         'no element labeled "$query" and nothing on screen scrolls. '
         'Labels on this screen: "${_labelsOn(snap)}"',
       );
     }
 
-    var forward = true;
+    var forward = scrollable == null || !_canScrollBack(scrollable);
+    var reversed = false;
     for (var step = 0; hits.isEmpty; step++) {
       if (step == maxScrolls) {
         throw StateError(
@@ -73,9 +77,9 @@ extension FastTargeting on FastSession {
           'Labels on this screen: "${_labelsOn(snap)}"',
         );
       }
-      final scrollable =
-          snap.entries.where((e) => e.id == scrollableId).firstOrNull ??
-          _largestScrollable(snap);
+      // The node can get a new id (or briefly drop out) as the list
+      // rebuilds: find it again by place.
+      scrollable = _sameScrollable(snap, scrollable!);
       if (scrollable == null) {
         throw StateError(
           'no element labeled "$query"; the scrollable disappeared.',
@@ -87,13 +91,14 @@ extension FastTargeting on FastSession {
       snap = next;
       hits = _labelHits(snap, query);
       if (!moved && hits.isEmpty) {
-        if (!forward) {
+        if (reversed) {
           throw StateError(
             'no element labeled "$query": scrolled ${scrollable.line()} to '
             'both ends. Labels on this screen: "${_labelsOn(snap)}"',
           );
         }
-        forward = false;
+        forward = !forward;
+        reversed = true;
       }
     }
 
@@ -212,14 +217,21 @@ extension FastTargeting on FastSession {
 }
 
 /// Label matches in [snap]: an exact (case-insensitive) match beats substrings.
+/// Bidi isolate and mark characters are ignored, so a query typed without the
+/// invisible isolates the app puts around a name still matches.
 List<Entry> _labelHits(Snapshot snap, String query) {
-  final q = query.toLowerCase();
+  final q = _comparable(query);
   final hits = snap.entries
-      .where((e) => e.name.toLowerCase().contains(q))
+      .where((e) => _comparable(e.name).contains(q))
       .toList();
-  final exact = hits.where((e) => e.name.toLowerCase() == q).toList();
+  final exact = hits.where((e) => _comparable(e.name) == q).toList();
   return exact.length == 1 ? exact : hits;
 }
+
+/// [s] lowercased, without bidi isolates (U+2066–U+2069) and marks
+/// (U+200E, U+200F).
+String _comparable(String s) =>
+    s.replaceAll(RegExp('[\u2066-\u2069\u200E\u200F]'), '').toLowerCase();
 
 String _labelsOn(Snapshot snap) => snap.entries
     .map((e) => e.name)
@@ -236,9 +248,7 @@ StateError _ambiguous(String query, List<Entry> hits) {
   );
 }
 
-bool _scrolls(Entry e) =>
-    e.id != null &&
-    (e.actions.contains('scrollV') || e.actions.contains('scrollH'));
+bool _scrolls(Entry e) => e.id != null && e.scrolls;
 
 /// The largest node that scrolls, skipping images: a full-screen background
 /// image can be scrollable (zoomable) and is larger than the list behind it.
@@ -249,6 +259,32 @@ Entry? _largestScrollable(Snapshot snap) {
   }
   return best;
 }
+
+/// [previous]'s scrollable in [snap]: the same id, else the non-image
+/// scrollable whose center is nearest to it, else the largest.
+Entry? _sameScrollable(Snapshot snap, Entry previous) {
+  final candidates = snap.entries
+      .where((e) => _scrolls(e) && e.role != 'image')
+      .toList();
+  final same = candidates.where((e) => e.id == previous.id).firstOrNull;
+  if (same != null) return same;
+  Entry? nearest;
+  num? best;
+  for (final e in candidates) {
+    final d = (e.cx - previous.cx).abs() + (e.cy - previous.cy).abs();
+    if (best == null || d < best) {
+      nearest = e;
+      best = d;
+    }
+  }
+  return nearest;
+}
+
+/// Whether [e] can still scroll toward the start of its list. Needs the
+/// direction actions newer bindings send next to `scrollV` / `scrollH`.
+bool _canScrollBack(Entry e) => e.actions.contains('scrollV')
+    ? e.actions.contains('scrollDown')
+    : e.actions.contains('scrollRight');
 
 /// The semantics action that moves [e]'s content forward (towards the end of
 /// the list) or back. In Flutter, `scrollUp` moves content up, which reveals
