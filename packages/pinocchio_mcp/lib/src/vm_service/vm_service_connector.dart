@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:logging/logging.dart' as logging;
 import 'package:vm_service/vm_service.dart';
@@ -161,11 +162,7 @@ class VmServiceConnector implements AppConnector {
       return responseJson;
     } on RPCError catch (e) {
       _logger.severe('Error calling extension $extensionName', e);
-      throw VmServiceExtensionException(
-        'Extension $extensionName failed',
-        errorCode: e.code,
-        error: e.message,
-      );
+      throw extensionExceptionFromRpcError(extensionName, e);
     } catch (err) {
       _logger.severe('Error calling extension $extensionName', err);
       rethrow;
@@ -244,4 +241,49 @@ class VmServiceConnector implements AppConnector {
       'Make sure the Flutter app has pinocchio_flutter initialized.',
     );
   }
+}
+
+/// The [VmServiceExtensionException] for an [RPCError] from calling the
+/// extension [extensionName].
+///
+/// The VM service reports every extension failure with the generic message
+/// "Server error"; the extension's own text is in [RPCError.details]. The
+/// binding's built-in extensions put JSON `{exception, stack, method}` there:
+/// `exception` becomes [VmServiceExtensionException.error] and `stack` its
+/// [VmServiceExtensionException.stackTrace]. Any other details (an app
+/// extension's own message) become the error as they are. Without details,
+/// the error is [RPCError.message].
+VmServiceExtensionException extensionExceptionFromRpcError(
+  String extensionName,
+  RPCError e,
+) {
+  final details = e.details;
+  if (details == null || details.isEmpty) {
+    return VmServiceExtensionException(
+      'Extension $extensionName failed',
+      errorCode: e.code,
+      error: e.message,
+    );
+  }
+
+  Object? decoded;
+  try {
+    decoded = jsonDecode(details);
+  } on FormatException {
+    // Plain-text details, e.g. an app extension's own message.
+  }
+  if (decoded case {'exception': final String exception}) {
+    final stack = decoded['stack'];
+    return VmServiceExtensionException(
+      'Extension $extensionName failed',
+      errorCode: e.code,
+      error: exception,
+      stackTrace: stack is String ? stack : null,
+    );
+  }
+  return VmServiceExtensionException(
+    'Extension $extensionName failed',
+    errorCode: e.code,
+    error: details,
+  );
 }

@@ -104,9 +104,8 @@ extension FastTargeting on FastSession {
   }
 
   /// Performs a semantics action by node [id], surfacing the binding's
-  /// status/message contract (expected failures come back as
-  /// `{status: Error}` results — RPC error details would be swallowed by the
-  /// transport).
+  /// status/message contract (expected failures, such as a stale id, come
+  /// back as `{status: Error}` results rather than RPC errors).
   Future<void> semAction(int id, String action, [String? text]) async {
     final resp = await connector.call(PinocchioExtensions.semanticsAction, {
       'id': '$id',

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:logging/logging.dart' as logging;
 import 'package:mcp_dart/mcp_dart.dart';
 import 'package:pinocchio_mcp/src/fast/session.dart';
@@ -7,20 +9,28 @@ import 'package:pinocchio_mcp/src/vm_service/connection_registry.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:test/test.dart';
+import 'package:vm_service/vm_service.dart' show RPCError;
 
 /// Connector double serving a scripted snapshot tree, so the stale-uid path
 /// can capture a fresh snapshot without a live VM service.
 class _FakeConnector extends VmServiceConnector {
   List<Map<String, dynamic>> tree = [];
 
+  /// When set, every call except `snapshot` fails with this error, the way
+  /// [VmServiceConnector.call] reports a VM service RPC error.
+  RPCError? failWith;
+
   @override
   Future<Map<String, dynamic>> call(
     String extensionName, [
     Map<String, dynamic> args = const {},
-  ]) async => switch (extensionName) {
-    PinocchioExtensions.snapshot => {'tree': tree},
-    _ => {},
-  };
+  ]) async {
+    if (extensionName == PinocchioExtensions.snapshot) return {'tree': tree};
+    if (failWith case final error?) {
+      throw extensionExceptionFromRpcError(extensionName, error);
+    }
+    return {};
+  }
 }
 
 /// [ToolRunner] never reads the request context, so an inert one will do.
@@ -129,7 +139,7 @@ void main() {
     expect(session.lastSnapshot, isNotNull);
   });
 
-  test('surfaces a VM extension error verbatim', () async {
+  test('surfaces a VM extension error after the tool name', () async {
     final fn = runner.wrap('logs', (args, conn) async {
       throw VmServiceExtensionException(
         'extension failed',
@@ -140,7 +150,61 @@ void main() {
     final result = await call(fn);
 
     expect(result.isError, isTrue);
-    expect(textOf(result), 'Enable log collection by …');
+    expect(textOf(result), 'logs failed: Enable log collection by …');
+  });
+
+  group('extension failing with an RPC error', () {
+    Future<String> failWith(RPCError error) async {
+      connector.failWith = error;
+      final fn = runner.wrap('swipe', (args, conn) async {
+        await conn.connector.call(PinocchioExtensions.swipe);
+        return textResult('ok');
+      });
+      final result = await call(fn);
+      expect(result.isError, isTrue);
+      return textOf(result);
+    }
+
+    test('shows the exception the binding threw, without its stack', () async {
+      final text = await failWith(
+        RPCError.withDetails(
+          'ext.flutter.pinocchio.swipe',
+          -32000,
+          'Server error',
+          details: jsonEncode({
+            'exception': 'Exception: Element matching {x: 1} not found',
+            'stack': '#0 GestureDispatcher.swipe (gesture_dispatcher.dart:250)',
+            'method': 'ext.flutter.pinocchio.swipe',
+          }),
+        ),
+      );
+
+      expect(
+        text,
+        'swipe failed: Exception: Element matching {x: 1} not found',
+      );
+    });
+
+    test("shows an app extension's plain-text message", () async {
+      final text = await failWith(
+        RPCError.withDetails(
+          'ext.flutter.debug.createAccount',
+          -32000,
+          'Server error',
+          details: 'Log out first to create a debug account',
+        ),
+      );
+
+      expect(text, 'swipe failed: Log out first to create a debug account');
+    });
+
+    test('falls back to the RPC message without details', () async {
+      final text = await failWith(
+        RPCError('ext.flutter.pinocchio.swipe', -32601, 'Method not found'),
+      );
+
+      expect(text, 'swipe failed: Method not found');
+    });
   });
 
   test('reports "not connected" when no app is connected', () async {

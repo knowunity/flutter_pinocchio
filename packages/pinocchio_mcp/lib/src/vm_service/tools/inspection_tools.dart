@@ -43,8 +43,8 @@ void registerInspectionTools(AppToolServer server, ToolRunner runner) {
           'action results — this is the pull for stack-trace detail.',
       annotations: const ToolAnnotations(title: 'Logs', readOnlyHint: true),
       inputSchema: const ToolInputSchema(properties: {}),
-      // A VmServiceExtensionException surfaces verbatim via the runner — it
-      // carries setup instructions for enabling log collection.
+      // A VmServiceExtensionException's text reaches the agent via the
+      // runner — it carries setup instructions for enabling log collection.
       callback: runner.wrap('logs', (args, conn) async {
         final response = await conn.connector.call(PinocchioExtensions.getLogs);
         final logs = response['logs'] as List;
