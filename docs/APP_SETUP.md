@@ -232,7 +232,7 @@ Screenshots are scaled down to fit 2000 × 2000 physical pixels by default. Chan
 When the agent hits a long blocking load, it should wait with `wait_for_not`, not `Bash sleep`. For
 that, the load has to be **addressable**: Pinocchio finds it by a locale-stable semantics
 identifier, adds a `⏳` nudge to the action result, and the agent calls `wait_for_not`. (Why:
-[lessons 8–9](./PERFORMANCE.md#8-a-loading-screen-must-be-addressable) in `PERFORMANCE.md`.)
+[loading lessons](./PERFORMANCE.md#loading-screens-must-be-addressable) in `PERFORMANCE.md`.)
 
 **Pinocchio ships no widget for this.** The marker is a plain `Semantics` node in your app:
 
@@ -261,7 +261,7 @@ Put the marker **only** on long loads the user can't skip: AI generation, networ
 the whole screen. **Don't** mark inline spinners (a streaming reply, a list item loading; the rest of
 the screen is usable) or short, tap-to-skip loaders such as an intro animation. The agent should tap
 through those, and a marker steers it into waiting instead
-([lesson 9](./PERFORMANCE.md#9-mark-only-genuine-blocking-loaders), measured and reverted).
+([measured and reverted](./PERFORMANCE.md#mark-only-genuine-blocking-loaders)).
 
 A lint can't tell a multi-minute block from a tap-to-skip animation, so this is a convention. Confirm
 each target is a real, long, non-skippable block before marking it. When in doubt, leave it unmarked:

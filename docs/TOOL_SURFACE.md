@@ -270,4 +270,4 @@ Coordinates were **not** removed: they're demoted and nudged.
   should set `Semantics(selected:)` on selectable tiles. An accessibility gap is an agent gap.
 - Keys are locale-stable, human-readable handles for `find.byKey` scripts. uids cover everything
   keys don't, with no work, so **don't** add `ValueKey`s everywhere for agent navigation (see
-  [`PERFORMANCE.md`](./PERFORMANCE.md#5-uids-come-free-from-semantics-keys-are-for-scripts)).
+  [`PERFORMANCE.md`](./PERFORMANCE.md#uids-come-from-semantics-keys-are-for-scripts)).

@@ -64,7 +64,7 @@ lines. The server finds the app isolate by probing for `ext.flutter.pinocchio.ge
 
 > Moving settle *in-process* was considered and deliberately scoped out — it's a latency/robustness
 > win, not a token-cost win, and the agent already receives one result per action either way. See
-> [lesson 11](./PERFORMANCE.md#11-latency-below-the-mcp-boundary-is-not-agent-cost).
+> [`PERFORMANCE.md`](./PERFORMANCE.md#latency-below-the-mcp-boundary-is-not-agent-cost).
 
 ## Key design decisions
 
