@@ -63,7 +63,7 @@ The binding's widget matcher (`WidgetMatcher`) remains only for what semantics c
 |---|---|
 | `check_layout(include_overlap?)` | Structured layout-defect report. See [Layout health](#layout-health-check_layout). |
 | `screenshot` | For pixel questions only. A last resort; the snapshot answers structure. |
-| `logs` | App logs, from the app's `LogCollector`: the last 100 lines unless `limit` says otherwise (`0` for all). New exceptions are flagged in action results automatically; `logs` is for the details. |
+| `logs` | App logs, from the app's `LogCollector`: at most the last 100 lines and 8,000 characters unless `limit` / `max_chars` say otherwise (`0` for no cap). New exceptions are flagged in action results automatically; `logs` is for the details. |
 | `extension(name, args)` | Call an app-specific extension registered with `registerPinocchioExtension`. |
 | `connect(uri, name?)`, `disconnect(app?)`, `apps`, `hot_reload` | Session control. `apps` lists the connected apps. See [Several apps](#several-apps). |
 
