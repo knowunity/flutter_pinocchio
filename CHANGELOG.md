@@ -1,75 +1,56 @@
 # Unreleased
 
-- Surface `Semantics(label:)` and `Semantics(value:)` in `get_interactive_elements`. Widgets that render via inline-span trees (`Text.rich`, custom-painted text, etc.) where `toPlainText()` loses structure can now be made fully readable by agents through an explicit accessibility annotation, without altering the rendered widget.
+- **Docs rewritten for outside readers.** The README installs from the public HTTPS repo URL and explains how Pinocchio differs from `marionette_mcp`. `docs/FEATURES.md` and `docs/LAYOUT_HEALTH.md` are merged into `docs/TOOL_SURFACE.md`, `docs/LEARNINGS.md` into `docs/PERFORMANCE.md`, and the slide deck in `docs/presentation/` is removed. Performance numbers are now relative to the `marionette_mcp` baseline.
+- **Semantics is the canonical targeting path.** `uid` and `label` targets act through semantics; the widget matcher stays only for `key`, `x,y`, the focused field, and raw gestures. `docs/TOOL_SURFACE.md` ("Targeting") lists what uses which.
+  - **Breaking:** `tap`, `scroll_to`, `swipe`, `long_press`, `double_tap`, and `pinch_zoom` no longer take a `text` target, and `type` no longer takes `submit_text`. Use `label` / `submit_label` (the accessibility name from the snapshot).
+  - `scroll_to` takes `label`. When the label isn't in the semantics tree yet, it scrolls the largest scrollable with semantics scroll actions until the label appears, then brings it on screen. It reverses once at the end of the list and stops with an error after both ends or 30 scrolls.
+  - `swipe` and `pinch_zoom` accept `label`.
+  - **Breaking (binding):** removed `TextMatcher`, `TypeMatcher`, `TypeStringMatcher`, and `PinocchioConfiguration.extractText` (only `TextMatcher` read it). `WidgetMatcher.fromJson` accepts `focused`, `x`/`y`, and `key`.
+  - **Breaking (binding):** removed the `pinocchio.listExtensions` extension (and its `PinocchioExtensions` / `PinocchioExtensionNames` constants), `ExtensionDetails`, `customExtensionRegistry`, and the `description:` parameter of `registerPinocchioExtension`. Nothing read them. Drop `description:` from your `registerPinocchioExtension` calls.
+- **Several apps at once.** `connect` adds a connection and keeps the existing ones, so one agent can drive two simulators (two accounts talking to each other, or the same flow on iOS and Android). See "Several apps" in `docs/TOOL_SURFACE.md`.
+  - Each app is named after its platform (`ios`, `android`, …; `ios2` when taken), or `app1`, `app2`, … when unknown. `connect` takes an optional `name`.
+  - Every tool takes an optional `app` parameter. With one app it can be left out; with several, a call without it fails with an error naming the connected apps.
+  - While several apps are connected, every result starts with an `app: <name>` line. Single-app output is unchanged.
+  - `disconnect` takes `app` and closes only that app. The new `apps` tool lists name and URI per app. Connecting a URI that is already connected fails and names its app.
+  - The binding's `pinocchio.getVersion` also returns `platform`.
+- **Groundwork for several app connections.** The server now keeps its connections in a registry of named `AppConnection`s (connector, session state, screenshot archive, lock, and a `pinocchio.app.<name>` logger), behind an `AppConnector` interface so tests can use fake apps.
+  - When an app's VM service closes (the app was stopped or crashed), the server forgets that connection, so the next tool reports `Not connected to any app` instead of a VM-service error.
+- **Breaking:** Remove video recording and screencast. Nothing in the MCP server started a recording; only the removed `pinocchio_cli` did. Drops the `pinocchio.startScreencast` / `pinocchio.stopScreencast` binding extensions (and their `PinocchioExtensions` / `PinocchioExtensionNames` constants), the binding's native/web/TCP screencast servers and frame capture, and the server-side ffmpeg recorder (`pinocchio_mcp/lib/src/video/`). `pinocchio_flutter` no longer depends on `package:web`.
+- **One call per snapshot.** The binding's new `pinocchio.snapshot` extension returns the semantics tree with `ValueKey`s already attached to their nodes, the current route, and the log lines added since a cursor. The server settles on it — one VM-service round trip per settle poll instead of four calls per result — and no longer matches keys to nodes by position.
+  - **Breaking (binding):** removed the `pinocchio.interactiveElements`, `pinocchio.semanticsTree`, and `pinocchio.currentRoute` extensions (and their `PinocchioExtensions` / `PinocchioExtensionNames` constants), and the `isInteractiveWidget` / `shouldStopTraversal` hooks on `PinocchioConfiguration` (the snapshot comes from semantics, so they had no effect).
+  - Keyed widgets without a semantics node no longer appear as uid-less entries; `tap(key:)` still reaches them.
+  - The `⚠ new app error` flag now uses a log cursor, so it keeps working after the binding's 1000-line log buffer fills up.
+  - Reading the semantics tree no longer waits for a frame that never comes: while the app draws no frames (hidden/minimized window, app in background) a snapshot returns at once and the result says so with a `⏸` line, instead of the extension call hanging.
+  - Latency (iOS simulator, example app): `screen` on a static screen −10 %; tap + navigation result unchanged within noise. See `docs/PERFORMANCE.md`.
+- **Public library for `pinocchio_mcp`.** Import `package:pinocchio_mcp/pinocchio_mcp.dart` for `runMcpServer`, `ServerConfig`, `addServerOptions`, and `version`. Everything under `src/` stays internal.
+- **Package metadata.** `repository` and `issue_tracker` point to `knowunity/flutter_pinocchio`, each package has its own description, and every dependency has an upper bound (`vm_service: ^15.0.0`, `test: ^1.24.0`). The unused `lints` dev dependency is gone. CI runs `pub publish --dry-run` for both packages.
+- **Command-line flags for server options.** `pinocchio_mcp` accepts `--json` and `--screenshot-dir <path>`. The `PINOCCHIO_JSON` and `PINOCCHIO_SCREENSHOT_DIR` env vars still work as a fallback; a flag wins when both are set (`--no-json` and `--screenshot-dir=` turn the feature off). See "Server options" in the README.
+  - **Breaking (internal API):** `runMcpServer` takes a `ServerConfig`; `jsonModeFromEnv()` and `ScreenshotArchive.fromEnv()` are removed.
+- **One error-handling path for every tool.** All tools except `connect` / `disconnect` now go through a shared `ToolRunner`: a stale uid always returns the error plus a fresh screen, VM-extension errors surface verbatim, and other failures read `<tool> failed: <error>` (a few tools previously returned the bare error text). Unexpected failures are logged with the tool name.
+- **Breaking:** Remove the `pinocchio_cli` package. It kept upstream's command surface (`get-interactive-elements`, `enter-text`, …) rather than the v2 MCP tools, and depended on `pinocchio_mcp` internals. Use the MCP server instead.
+- **Breaking:** remove the `pinocchio_logging` and `pinocchio_logger` packages. Each was ~70 lines forwarding a logging library to `LogCollector`, and depending on them from git needed a `dependency_overrides`. Copy `LoggingLogCollector` or `LoggerLogCollector` from `docs/APP_SETUP.md` ("Forward your app's logs") into your app instead. The class names are unchanged, so migrating is: paste the file, swap the import, drop the dependency and the override.
+- **Extension names in one place.** Built-in extension names are now constants: `PinocchioExtensions` in `pinocchio_mcp` and `PinocchioExtensionNames` in `pinocchio_flutter`. A test fails if the two lists differ. The `loading` marker is a single server constant, `loadingIdentifier`.
+  - **Breaking (internal API):** `VmServiceConnector`'s per-extension wrappers (`tap()`, `doubleTap()`, `getLogs()`, `startScreencast()`, …) are gone. Use `call(PinocchioExtensions.<name>, args)`. `callCustomExtension` stays as the validated entry point for app-supplied names.
+  - `pinocchio.semanticsAction` now registers through the shared helper. The helper keeps a `status` the callback sets and only defaults it to `"Success"`, so a custom extension can return its own `status` too.
+- Remove the SSE transport and the `--sse-port` flag; the server is stdio-only. Drop the Copilot stdio workaround in favor of the standard `StdioServerTransport` (fixed upstream in mcp_dart 2.x).
 
-# 0.5.0
+# 0.5.2
 
-- **Breaking:** Pass `Element` instead of `Widget` to the `extractText` configuration callback, giving access to the full element context. Migration: change `(widget)` to `(element)` and use `element.widget` to access the widget.
-- Add gesture support across all layers: `swipe/drag`, `long_press`, `double_tap`, `pinch_zoom`, and `press_back_button`.
-- Add video recording with TCP/WS transport and Android auto-fallback.
-- Improve screencast stability with broken-pipe race handling, concurrent stop safety, and orphaned session cleanup.
-- Improve runtime robustness around input validation, resource cleanup, and non-monotonic timestamp handling.
-- Strengthen release CI with explicit minimum-version compatibility checks and Flutter version sourced from `.fvmrc`.
+- **Screenshot archive for later review** behind the `PINOCCHIO_SCREENSHOT_DIR` env var (off by default). When set, every settled screen is written to disk (`session_<timestamp>_<uri>/NNNN_<action>.png` + a `manifest.jsonl` index) out of band from the agent's result, so a human can review the full screen-by-screen walk of an agent-driven session without paying the token cost that keeps `screenshot` a last resort. Best-effort: a failed capture never breaks the action.
+- **Layout health.** New `check_layout` tool reports overflow, off-screen, clipped, zero-size, truncated, and crashed layout from the render tree, each tied to a uid (`include_overlap` is opt-in). Backed by a `pinocchio.layoutHealth` extension and a binding-owned `FlutterError` sink that harvests overflow reports.
+- **Loading-wait.** The server detects a `Semantics(identifier: 'loading')` marker with a non-empty label and nudges the agent toward `wait_for_not`. `wait_for` / `wait_for_not` accept `timeout` (seconds) as an alias for `timeout_ms`. The app-side contract is documented in `docs/APP_SETUP.md`.
+- **Semantics in the binding.** `pinocchio_flutter` registers the semantics-tree, semantics-action, and current-route extensions itself, so apps need no extension code. Route lookup and deep links are `PinocchioConfiguration` hooks (`currentRoute`, `openDeepLink`).
+- **v2 tool surface.** Ship the opinionated MCP surface as the real surface (18 tools). Targets are addressed `uid ≫ key > label > text ≫ x,y`; uid taps dispatch a `SemanticsAction` (scrolling offscreen elements into view first) with one-turn stale-uid recovery (the error embeds a fresh snapshot).
+  - **New tools:** `screen` (the one perception tool), `type` (folds `enter_text` + submit into one call), `wait_for` / `wait_for_not` (server-side polling for streaming/loading states), `navigate(route)` (deep link via the binding's `openDeepLink` hook). `tap`/`swipe`/`long_press`/`double_tap`/`pinch_zoom`/`scroll_to` gain uid/label addressing.
+  - **Renamed:** `press_back_button` → `back`, `get_logs` → `logs`, `take_screenshots` → `screenshot`, `call_custom_extension` → `extension`.
+  - **Removed:** the raw `get_interactive_elements` dump (now internal to settle), `enter_text` (folded into `type`), `list_custom_extensions`, and the `tap(type:)` widget-type matcher.
+  - **Nudges:** a coordinate tap on an addressable element echoes its uid/key; a loading affordance (`identifier: loading`) nudges toward `wait_for_not` instead of sleeping.
+  - **Opt-in JSON output** behind the `PINOCCHIO_JSON` env flag (text remains the default).
+  - Native system-dialog dismissal is intentionally **out of pinocchio** — it stays an app-repo local MCP/script (SpringBoard alerts are unreachable from the app isolate).
+- **Settle + action-returns-state.** Every gesture waits for the UI to stop changing and returns the settled snapshot (route, change marker, new-error flag, elements) as its result; `connect` returns the initial snapshot.
+- **Full rename.** Every package, the binary, the binding class, identifiers, and the VM-service extension namespace (`ext.flutter.marionette.*` → `ext.flutter.pinocchio.*`) are renamed to `pinocchio_*`. The MCP server registers as `pinocchio`. No `marionette` names remain.
 
-# 0.4.0
+# Forked from marionette_mcp 0.5.0
 
-- Add `pinocchio_cli` package with multi-instance CLI support
-- Add `call_custom_extension` tool for arbitrary VM service extensions
-- Add custom extension registry with `registerPinocchioExtension`
-- Add focused selector to `enter_text`
-- Add version compatibility check on connect
-- Decouple logging from `pinocchio_flutter` into `pinocchio_logger` and `pinocchio_logging`
-- Improve `ScrollSimulator` with reverse scrolling direction and configurable max scroll attempts
-- Fix tap matching widgets behind modal route barriers
-- Fix `onChanged` not being called on `enter_text`
-- Fix pointer device collision with macOS mouse cursor
-- Fix extracted text not being exposed in interactive elements
-- Ensure correct status code range in `PinocchioExtensionError`
-
-# 0.3.0
-
-- Add screenshot resizing configuration
-- Fix SIGTERM handling on Windows
-- Add GitHub Copilot support
-- Require Dart 3.10 for the MCP server
-- Fix `hot_reload` tool response handling
-
-# 0.2.4
-
-- Add CI workflow with analyze, format, and version checks
-- Add version generation script with validation and robustness
-- Replace example symlinks with actual directories in both packages
-- Improve project structure and dependencies
-
-# 0.2.3
-
-- Add example symlinks for improved pub.dev package scoring
-- Fix documentation lints for angle brackets in code references
-
-# 0.2.2
-
-- Add compatibility for Copilot `initialize` call
-- Make configuration parameter optional in `PinocchioBinding.ensureInitialized()`
-
-# 0.2.1
-
-- Update README
-
-# 0.2.0
-
-- Support tapping by widget type
-- Support tapping by coordinates
-- Return more info in `get_interactive_elements`
-- Add hot reload tool, and return logs only since last hot reload
-- `get_interactive_elements` returns only hittable elements now
-- The tools have better naming to conform to the MCP implementations
-- `scroll_to` does not assume that the widget is in the tree
-- `Text` is a stopwidget now
-
-# 0.1.0
-
-- Initial version of Pinocchio MCP
-- Support for getting the interactive widget tree
-- Support for entering text
-- Support for tapping and scrolling
-- Support for getting logs from `logging` package
+- Forked from [`marionette_mcp`](https://github.com/leancodepl/marionette_mcp) by LeanCode at upstream commit [`26cefd3`](https://github.com/leancodepl/marionette_mcp/commit/26cefd35451f71405b246fb41431dca949c3e7a8) (0.5.0 plus 8 unreleased commits). Those commits include surfacing `Semantics(label:)` and `Semantics(value:)` in the interactive-element walk.
+- For changes up to the fork, see the [upstream changelog](https://github.com/leancodepl/marionette_mcp/blob/26cefd35451f71405b246fb41431dca949c3e7a8/CHANGELOG.md).
