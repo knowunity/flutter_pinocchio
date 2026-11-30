@@ -17,7 +17,8 @@ class StaleUidException implements Exception {
 /// Target resolution and semantics-action dispatch for the tools:
 /// `uid ≫ key > label ≫ x,y`. Operates on the session's last snapshot
 /// and connector, re-capturing (and refreshing [FastSession.lastSnapshot])
-/// when a uid/label is not in the current snapshot.
+/// when a uid/label is not in the current snapshot. Only captures taken
+/// before an action may refresh it: it is the `Δ` baseline of the result.
 extension FastTargeting on FastSession {
   /// The current entry for [uid]: from the last snapshot, else (one retry)
   /// from a fresh capture. Throws [StaleUidException] when the element is gone.
@@ -57,8 +58,11 @@ extension FastTargeting on FastSession {
   /// side is finite; a paginated list may never reach its end), else toward
   /// the end. Reverses once when the screen stops changing, and gives up
   /// after both ends or [maxScrolls] steps.
+  ///
+  /// Leaves [FastSession.lastSnapshot] alone: it stays the screen the agent
+  /// saw before the call, so the result's `Δ` covers the whole scroll.
   Future<Entry> scrollToLabel(String query, {int maxScrolls = 30}) async {
-    var snap = lastSnapshot = await captureSnapshot(connector);
+    var snap = await captureSnapshot(connector);
     var scrollable = _largestScrollable(snap);
     var hits = _labelHits(snap, query);
     if (hits.isEmpty && scrollable == null) {
@@ -86,7 +90,7 @@ extension FastTargeting on FastSession {
         );
       }
       await semAction(scrollable.id!, _scrollAction(scrollable, forward));
-      final next = lastSnapshot = await captureSnapshot(connector);
+      final next = await captureSnapshot(connector);
       final moved = !_sameEntries(snap, next);
       snap = next;
       hits = _labelHits(snap, query);
