@@ -1,3 +1,7 @@
+# Unreleased
+
+- **`scroll_to(label:)` reports `Δ` against the screen before the call.** It overwrote the session's last snapshot while it scrolled, so the result compared the final screen with the last scroll step instead of what the agent saw before. After a real scroll the result often read `Δ: unchanged — the action had no visible effect`, or showed a diff far too small. Agents took that as a failed action and retried. The scroll loop now uses its own snapshots.
+
 # 0.6.1
 
 - **`navigate` no longer reports success when the app ignored the route.** When the route and the screen stay the same although another route was asked for, the result reads `Navigation to /x had no effect: still on /y.` instead of `Navigated to /x.`

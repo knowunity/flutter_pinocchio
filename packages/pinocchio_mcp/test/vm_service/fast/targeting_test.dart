@@ -1,4 +1,5 @@
 import 'package:logging/logging.dart' as logging;
+import 'package:mcp_dart/mcp_dart.dart';
 import 'package:pinocchio_mcp/src/fast/session.dart';
 import 'package:pinocchio_mcp/src/fast/snapshot.dart';
 import 'package:pinocchio_mcp/src/fast/targeting.dart';
@@ -74,6 +75,8 @@ Entry _btn(
   rect: rect ?? [0, id * 50, 100, 40],
   actions: actions ?? ['tap'],
 );
+
+String textOf(CallToolResult r) => (r.content.first as TextContent).text;
 
 Snapshot _snap(List<Entry> entries, {List<num>? root}) =>
     Snapshot(entries: entries, route: null, rootRect: root);
@@ -275,11 +278,39 @@ void main() {
       expect(e.name, 'Target');
       expect(scrolls(), ['scrollUp', 'scrollUp']);
       expect(connector.semCalls.last, (id: 1, action: 'showOnScreen'));
-      expect(
-        session.lastSnapshot!.entries.any((x) => x.name == 'Target'),
-        isTrue,
-      );
     });
+
+    test('diffs the result against the screen before the scroll', () async {
+      connector.pages = [
+        _listPage(['A1', 'A2', 'A3']),
+        _listPage(['B1', 'B2', 'B3']),
+        _listPage(['Target', 'C2', 'C3']),
+      ];
+      final seen = await session.buildResult('first'); // the agent's view
+      expect(textOf(seen), contains('e1 button "A1"'));
+
+      await session.scrollToLabel('Target');
+      final text = textOf(await session.buildResult('Scrolled to "Target".'));
+
+      expect(text, isNot(contains('Δ: unchanged')));
+      expect(text, contains('Δ: screen changed (+3 −3)'));
+    });
+
+    test(
+      'reports an unchanged screen when the label was already on it',
+      () async {
+        connector.pages = [
+          _listPage(['Alpha', 'Beta']),
+        ];
+        await session.buildResult('first');
+
+        await session.scrollToLabel('Beta');
+        final text = textOf(await session.buildResult('Scrolled to "Beta".'));
+
+        expect(scrolls(), isEmpty);
+        expect(text, contains('Δ: unchanged'));
+      },
+    );
 
     test('reverses once the end is reached', () async {
       connector.pages = [
