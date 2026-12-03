@@ -97,7 +97,7 @@ void main() {
         final result = await tool('connect', {'uri': 'ws://127.0.0.1:3/ws'});
 
         final texts = textsOf(result);
-        expect(texts.first, 'app: android2');
+        expect(texts.first, 'app: android2\n');
         expect(
           texts[1],
           startsWith(
@@ -160,7 +160,7 @@ void main() {
 
       final result = await tool('screen', {'app': 'android'});
 
-      expect(textsOf(result).first, 'app: android');
+      expect(textsOf(result).first, 'app: android\n');
       expect(textsOf(result)[1], startsWith('Current screen.'));
       expect(android.calls, isNotEmpty);
       expect(ios.calls, isEmpty);

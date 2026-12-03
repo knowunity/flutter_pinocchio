@@ -1,5 +1,6 @@
 # Unreleased
 
+- **The `app: <name>` prefix sits on its own line.** While several apps are connected, some clients joined it to the result text without a separator (`app: androidTapped …`). The prefix now ends with a newline.
 - **`scroll_to(label:)` reports `Δ` against the screen before the call.** It overwrote the session's last snapshot while it scrolled, so the result compared the final screen with the last scroll step instead of what the agent saw before. After a real scroll the result often read `Δ: unchanged — the action had no visible effect`, or showed a diff far too small. Agents took that as a failed action and retried. The scroll loop now uses its own snapshots.
 
 # 0.6.1

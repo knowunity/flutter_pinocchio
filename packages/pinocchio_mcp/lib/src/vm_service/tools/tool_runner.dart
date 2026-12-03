@@ -111,7 +111,7 @@ String? appArgument(Map<String, dynamic> args) {
   return app;
 }
 
-/// [result] with a leading `app: <name>` text item while several apps are
+/// [result] with a leading `app: <name>` line while several apps are
 /// connected; unchanged with one, so single-app output costs no extra tokens.
 CallToolResult tagWithApp(
   CallToolResult result,
@@ -121,7 +121,7 @@ CallToolResult tagWithApp(
   if (registry.length < 2) return result;
   return CallToolResult(
     content: [
-      TextContent(text: 'app: $name'),
+      TextContent(text: 'app: $name\n'),
       ...result.content,
     ],
     isError: result.isError,
