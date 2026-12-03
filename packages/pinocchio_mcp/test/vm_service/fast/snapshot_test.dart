@@ -148,6 +148,32 @@ void main() {
       expect(out.map((e) => e.id), [2, 152]);
     });
 
+    test(
+      'keeps a row centred on the screen apart from the full-screen root',
+      () {
+        final root = Entry(
+          id: 2,
+          role: 'image',
+          name: '',
+          actions: ['tap'],
+          rect: [0, 0, 402, 874],
+        );
+        final row = Entry(
+          id: 371,
+          role: 'tappable',
+          name: 'Create temp account',
+          actions: ['tap'],
+          rect: [0, 409, 402, 56],
+        );
+        final out = collapseOverlapping([root, row]);
+        expect(out.map((e) => e.id), [2, 371]);
+        expect(out.first.name, isEmpty);
+        expect(out.first.rect, [0, 0, 402, 874]);
+        expect(out.last.role, 'tappable');
+        expect(out.last.name, 'Create temp account');
+      },
+    );
+
     test('does not merge nodes that are far apart', () {
       final a = Entry(id: 1, role: 'button', name: 'A', rect: [0, 0, 40, 40]);
       final b = Entry(
