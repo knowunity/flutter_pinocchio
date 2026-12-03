@@ -174,6 +174,37 @@ void main() {
       },
     );
 
+    test('keeps the row apart when a mid-sized node merged into the root '
+        'first, in any order', () {
+      // Fresh entries per run: collapseOverlapping changes merged entries.
+      Map<int, Entry> nodes() => {
+        2: Entry(
+          id: 2,
+          role: 'tappable',
+          name: '',
+          actions: ['tap'],
+          rect: [0, 0, 400, 800],
+        ),
+        3: Entry(id: 3, role: 'image', name: '', rect: [0, 200, 400, 400]),
+        4: Entry(
+          id: 4,
+          role: 'tappable',
+          name: 'Settings',
+          actions: ['tap'],
+          rect: [0, 300, 400, 200],
+        ),
+      };
+      for (final order in [
+        [2, 3, 4],
+        [2, 4, 3],
+      ]) {
+        final n = nodes();
+        final out = collapseOverlapping([for (final id in order) n[id]!]);
+        expect(out, hasLength(2), reason: 'order $order');
+        expect(out.singleWhere((e) => e.name == 'Settings').id, 4);
+      }
+    });
+
     test('does not merge nodes that are far apart', () {
       final a = Entry(id: 1, role: 'button', name: 'A', rect: [0, 0, 40, 40]);
       final b = Entry(
