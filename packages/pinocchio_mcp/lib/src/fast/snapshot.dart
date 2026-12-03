@@ -216,6 +216,7 @@ Snapshot parseSnapshot(Map<String, dynamic> resp, {int? logsSince}) {
 /// and — critically — the id of the node that can actually receive the tap.
 List<Entry> collapseOverlapping(List<Entry> raw) {
   final out = <Entry>[];
+  final merged = <Entry, List<List<num>>>{};
   for (final e in raw) {
     Entry? home;
     for (final m in out) {
@@ -226,12 +227,15 @@ List<Entry> collapseOverlapping(List<Entry> raw) {
       // the list inside it) are different targets for scroll_to.
       final bothScroll = m.scrolls && e.scrolls;
       // A full-screen root and a row centred on it share a centre but are
-      // different elements: only merge rects within 2x of each other.
-      final similarSize =
-          m.rect[2] <= 2 * e.rect[2] &&
-          e.rect[2] <= 2 * m.rect[2] &&
-          m.rect[3] <= 2 * e.rect[3] &&
-          e.rect[3] <= 2 * m.rect[3];
+      // different elements: only merge rects within 2x of each other. Check
+      // every rect merged so far, since a merge shrinks m.rect to the smallest.
+      final similarSize = merged[m]!.every(
+        (r) =>
+            r[2] <= 2 * e.rect[2] &&
+            e.rect[2] <= 2 * r[2] &&
+            r[3] <= 2 * e.rect[3] &&
+            e.rect[3] <= 2 * r[3],
+      );
       if (sameSpot && nameCompatible && !bothScroll && similarSize) {
         home = m;
         break;
@@ -239,8 +243,10 @@ List<Entry> collapseOverlapping(List<Entry> raw) {
     }
     if (home == null) {
       out.add(e);
+      merged[e] = [e.rect];
       continue;
     }
+    merged[home]!.add(e.rect);
     if ((roleRank[e.role] ?? 0) > (roleRank[home.role] ?? 0)) {
       home.role = e.role;
     }
