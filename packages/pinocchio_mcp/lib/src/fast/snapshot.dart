@@ -225,7 +225,14 @@ List<Entry> collapseOverlapping(List<Entry> raw) {
       // Two scroll containers at the same spot (a full-screen page view and
       // the list inside it) are different targets for scroll_to.
       final bothScroll = m.scrolls && e.scrolls;
-      if (sameSpot && nameCompatible && !bothScroll) {
+      // A full-screen root and a row centred on it share a centre but are
+      // different elements: only merge rects within 2x of each other.
+      final similarSize =
+          m.rect[2] <= 2 * e.rect[2] &&
+          e.rect[2] <= 2 * m.rect[2] &&
+          m.rect[3] <= 2 * e.rect[3] &&
+          e.rect[3] <= 2 * m.rect[3];
+      if (sameSpot && nameCompatible && !bothScroll && similarSize) {
         home = m;
         break;
       }
