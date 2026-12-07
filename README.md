@@ -1,5 +1,7 @@
 <p align="center">
   <img alt="Pinocchio" src="https://raw.githubusercontent.com/knowunity/flutter_pinocchio/main/docs/pinocchio.jpg" height="220" />
+  <br />
+  <sub>Illustration by Enrico Mazzanti (1883), colored by Daniel Donna, via <a href="https://commons.wikimedia.org/wiki/File:Pinocchio.jpg">Wikimedia Commons</a> (public domain).</sub>
 </p>
 
 # Pinocchio
