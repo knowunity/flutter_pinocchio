@@ -3,8 +3,7 @@
 Install the server:
 
 ```bash
-dart pub global activate --source git https://github.com/knowunity/flutter_pinocchio.git \
-  --git-path packages/pinocchio_mcp --git-ref 0.6.2
+dart pub global activate pinocchio_mcp
 ```
 
 Register it with your MCP client. For Claude Code:
@@ -23,8 +22,7 @@ Other clients take a JSON config. Use the absolute path:
 }
 ```
 
-Then add [`pinocchio_flutter`](https://github.com/knowunity/flutter_pinocchio/tree/main/packages/pinocchio_flutter)
-to your app, run it in debug mode, and ask your agent to connect to the VM service URI that
+Then add [`pinocchio_flutter`](https://pub.dev/packages/pinocchio_flutter) to your app, run it in debug mode, and ask your agent to connect to the VM service URI that
 `flutter run` prints.
 
 A full multi-page app to try it on lives in the repository's

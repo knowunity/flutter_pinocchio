@@ -40,19 +40,16 @@ registers as `pinocchio`, and the tool set is different.
 ### 1. Install the MCP server
 
 ```bash
-dart pub global activate --source git https://github.com/knowunity/flutter_pinocchio.git \
-  --git-path packages/pinocchio_mcp --git-ref 0.6.2
+dart pub global activate pinocchio_mcp
 ```
 
-This builds the `pinocchio_mcp` executable into `~/.pub-cache/bin`. Make sure that's on your `PATH`:
+This installs the `pinocchio_mcp` executable into `~/.pub-cache/bin`. Make sure that's on your `PATH`:
 
 ```bash
 export PATH="$PATH:$HOME/.pub-cache/bin"
 ```
 
-`--git-ref` pins a release tag; use the latest one. Pinocchio's releases are tagged `X.Y.Z` with no
-`v` prefix (the `v*` tags come from `marionette_mcp`'s history). To update, run the same command
-with the new tag.
+To update, run the same command again.
 
 ### 2. Register the server with your agent
 
@@ -90,13 +87,8 @@ Run `pinocchio_mcp --help` for the full list.
 
 ### 3. Add the binding to your app
 
-```yaml
-dependencies:
-  pinocchio_flutter:
-    git:
-      url: https://github.com/knowunity/flutter_pinocchio.git
-      ref: "0.6.2"                    # the latest release tag
-      path: packages/pinocchio_flutter
+```bash
+flutter pub add pinocchio_flutter
 ```
 
 Requires Flutter 3.41.9 or later. Initialize `PinocchioBinding` **before** `runApp`, in debug builds
