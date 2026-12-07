@@ -1,3 +1,8 @@
+# 0.6.3
+
+- **The Pinocchio image at the top of the README shows on pub.dev.** It used a path relative to the repository root, which pub.dev looked up under each package's folder, where the image doesn't exist. It now loads from its full GitHub address.
+- **The README installs from pub.dev.** The setup steps add the packages from pub.dev instead of from a git ref.
+
 # 0.6.2
 
 - **The `app: <name>` prefix sits on its own line.** While several apps are connected, some clients joined it to the result text without a separator (`app: androidTapped …`). The prefix now ends with a newline.
