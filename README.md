@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Pinocchio" src="docs/pinocchio.jpg" height="220" />
+  <img alt="Pinocchio" src="https://raw.githubusercontent.com/knowunity/flutter_pinocchio/main/docs/pinocchio.jpg" height="220" />
 </p>
 
 # Pinocchio
