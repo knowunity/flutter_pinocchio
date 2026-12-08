@@ -1,7 +1,5 @@
 <p align="center">
-  <img alt="Pinocchio" src="https://raw.githubusercontent.com/knowunity/flutter_pinocchio/main/docs/pinocchio.jpg" height="220" />
-  <br />
-  <sub>Illustration by Enrico Mazzanti (1883), colored by Daniel Donna, via <a href="https://commons.wikimedia.org/wiki/File:Pinocchio.jpg">Wikimedia Commons</a> (public domain).</sub>
+  <img alt="Pinocchio: let your agent drive a running Flutter app, for a fraction of the tokens. Maintained by Knowunity." src="https://raw.githubusercontent.com/knowunity/flutter_pinocchio/main/docs/pinocchio.png" />
 </p>
 
 # Pinocchio
@@ -199,3 +197,9 @@ global Flutter differs.
 Built on LeanCode's [`marionette_mcp`](https://github.com/leancodepl/marionette_mcp). Licensed under
 Apache-2.0: see [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE). How upstream fixes are ported:
 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md#upstream-fixes).
+
+<p align="center">
+  <a href="https://knowunity.com">
+    <img alt="Built and maintained by Knowunity" src="https://raw.githubusercontent.com/knowunity/flutter_pinocchio/main/docs/knowunity.png" />
+  </a>
+</p>
