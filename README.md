@@ -1,5 +1,6 @@
+<!-- Published pub.dev READMEs load images from main: never rename or delete files under docs/ that they link to. -->
 <p align="center">
-  <img alt="Pinocchio: let your agent drive a running Flutter app, for a fraction of the tokens. Maintained by Knowunity." src="https://raw.githubusercontent.com/knowunity/flutter_pinocchio/main/docs/pinocchio.png" />
+  <img alt="Pinocchio: let your agent pull the strings of a running Flutter app, for a fraction of the tokens. Maintained by Knowunity." src="https://raw.githubusercontent.com/knowunity/flutter_pinocchio/main/docs/pinocchio.jpg" />
 </p>
 
 # Pinocchio
