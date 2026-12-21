@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:logging/logging.dart' as logging;
 import 'package:pinocchio_mcp/src/fast/screenshot_archive.dart';
 import 'package:pinocchio_mcp/src/version.g.dart' as v;
@@ -148,7 +150,10 @@ final class VmServiceContext {
       // so the next call to connect can start fresh.
       final String? platform;
       try {
-        final info = await connector.call(PinocchioExtensions.getVersion);
+        // An app paused in the debugger passes connect but hangs here.
+        final info = await connector
+            .call(PinocchioExtensions.getVersion)
+            .timeout(VmServiceConnector.connectTimeout);
         final bindingVersion = info['version'] as String;
         if (bindingVersion != v.version) {
           await connector.disconnect();
@@ -159,6 +164,11 @@ final class VmServiceContext {
           );
         }
         platform = info['platform'] as String?;
+      } on TimeoutException {
+        await connector.disconnect();
+        return errorResult(
+          appNotAnsweringMessage(uri, VmServiceConnector.connectTimeout),
+        );
       } catch (err) {
         _logger.warning('Failed to check binding version', err);
         await connector.disconnect();
@@ -205,6 +215,9 @@ final class VmServiceContext {
         expectChange: false,
       );
       return tagWithApp(result, appName, connections);
+    } on TimeoutException catch (e) {
+      _logger.severe('Failed to connect to app', e);
+      return errorResult('Failed to connect to app: ${e.message}');
     } catch (err) {
       _logger.severe('Failed to connect to app', err);
       return errorResult('Failed to connect to app: $err');
