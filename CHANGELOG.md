@@ -1,6 +1,7 @@
 # Unreleased
 
 - **`connect` no longer hangs when the app doesn't answer.** It waited forever when the device was asleep, the app was paused in the debugger, or DDS never answered the service stream subscription. `connect` and its version check now give up after 30 seconds with an error that says what to check. The service stream subscription waits at most 500 ms; without it, `hot_reload` reports a failure instead of waiting.
+- **`back` no longer breaks navigation when pressed while a screen is still sliding in.** It popped right away. A page-based `Navigator`, such as the one `go_router` builds, refuses a pop while the route is still animating in, and then trips an assertion in `navigator.dart`. After that, every navigation failed for the rest of the session. The binding now waits for the route transition or back gesture to finish before it pops. Other animations, such as a loading spinner, don't hold it up. If a transition is still running after 5 seconds, `back` returns an error and doesn't pop.
 
 # 0.6.3
 
