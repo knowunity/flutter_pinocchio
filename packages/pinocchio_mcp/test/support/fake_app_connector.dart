@@ -9,9 +9,13 @@ class FakeAppConnector implements AppConnector {
     this.uri = 'ws://fake/ws',
     this.version = v.version,
     this.platform,
+    this.versionHangs = false,
   });
 
   final String uri;
+
+  /// Whether `getVersion` never answers, like an app paused in the debugger.
+  final bool versionHangs;
 
   String version;
 
@@ -47,6 +51,9 @@ class FakeAppConnector implements AppConnector {
     if (!_connected) throw const NotConnectedException();
     calls.add(extensionName);
     callArgs.add(args);
+    if (versionHangs && extensionName == PinocchioExtensions.getVersion) {
+      return Completer<Map<String, dynamic>>().future;
+    }
     return switch (extensionName) {
       PinocchioExtensions.getVersion => {
         'version': version,
@@ -84,6 +91,9 @@ class FakeConnectorFactory {
   /// Reported by the next connector; see [FakeAppConnector.platform].
   String? platform;
 
+  /// Makes the next connector's `getVersion` never answer.
+  bool versionHangs = false;
+
   List<Map<String, dynamic>> tree = [];
 
   Future<AppConnector> call(String uri, Object? logger) async {
@@ -91,6 +101,7 @@ class FakeConnectorFactory {
       uri: uri,
       version: version,
       platform: platform,
+      versionHangs: versionHangs,
     )..tree = tree;
     opened.add(connector);
     return connector;

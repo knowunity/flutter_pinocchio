@@ -92,11 +92,12 @@ class VmServiceConnector implements AppConnector {
       }
     });
     // DDS sometimes never answers this; carry on without service events.
+    // The flag is set by the future itself, so a late answer still counts.
+    final joined = service
+        .streamListen(EventStreams.kService)
+        .then<void>((_) => _serviceStreamJoined = true);
     try {
-      await service
-          .streamListen(EventStreams.kService)
-          .timeout(const Duration(milliseconds: 500));
-      _serviceStreamJoined = true;
+      await joined.timeout(const Duration(milliseconds: 500));
     } catch (err) {
       _logger.info('Skipped the service event stream: $err');
     }
