@@ -1,3 +1,7 @@
+# Unreleased
+
+- **`back` no longer breaks navigation when pressed while a screen is still sliding in.** It popped right away. A page-based `Navigator`, such as the one `go_router` builds, refuses a pop while the route is still animating in, and then trips an assertion in `navigator.dart`. After that, every navigation failed for the rest of the session. The binding now waits for the route transition or back gesture to finish before it pops. Other animations, such as a loading spinner, don't hold it up. If a transition is still running after 5 seconds, `back` returns an error and doesn't pop.
+
 # 0.6.3
 
 - **The Pinocchio image at the top of the README shows on pub.dev.** It used a path relative to the repository root, which pub.dev looked up under each package's folder, where the image doesn't exist. It now loads from its full GitHub address.
