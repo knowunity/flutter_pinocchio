@@ -39,9 +39,38 @@ void main() {
 ```
 
 > **`PinocchioBinding` must be the only `WidgetsBinding` in the process.** If a test binding
-> (`flutter test`, `integration_test`) is initialized first, `ensureInitialized()` asserts. Guard with
+> (`flutter test`, `integration_test`) is initialized first, `ensureInitialized()` throws. Guard with
 > `kDebugMode && !Platform.environment.containsKey('FLUTTER_TEST')` (`Platform` is from `dart:io`, so
 > not on web), or use a separate test entrypoint that doesn't initialize Pinocchio.
+
+### Combining with another binding
+
+If another package also needs its own binding, build one binding class that mixes in both, and
+initialize that instead of `PinocchioBinding`. Put `PinocchioBindingMixin` last:
+
+```dart
+class AppBinding extends WidgetsFlutterBinding
+    with OtherBindingMixin, PinocchioBindingMixin {
+  AppBinding(this.configuration);
+
+  @override
+  final PinocchioConfiguration configuration;
+}
+
+void main() {
+  if (kDebugMode) {
+    PinocchioBindingMixin.ensureInitialized(
+      () => AppBinding(PinocchioConfiguration(/* as above */)),
+    );
+  } else {
+    WidgetsFlutterBinding.ensureInitialized();
+  }
+  runApp(const MyApp());
+}
+```
+
+Use `PinocchioBindingMixin.instance` to reach it later; `PinocchioBinding.instance` throws for a
+combined binding.
 
 The binding registers every `ext.flutter.pinocchio.*` VM service extension itself: gestures,
 `enterText`, `snapshot` (semantics tree + keys + route + new logs in one call), `semanticsAction`,
@@ -220,7 +249,8 @@ Screenshots are scaled down to fit 2000 × 2000 physical pixels by default. Chan
 ## Checklist
 
 - [ ] Dependency on `pinocchio_flutter`.
-- [ ] `PinocchioBinding.ensureInitialized(PinocchioConfiguration(...))` before `runApp`, under `kDebugMode`.
+- [ ] `PinocchioBinding.ensureInitialized(PinocchioConfiguration(...))` before `runApp`, under `kDebugMode`
+  (or your own binding with `PinocchioBindingMixin`).
 - [ ] `currentRoute` and `openDeepLink` hooks supplied, or deliberately left `null`.
 - [ ] Custom widgets have semantics (Material/Cupertino controls or `Semantics(...)`).
 - [ ] App-specific helpers registered with `registerPinocchioExtension` (optional).
