@@ -20,6 +20,10 @@ class VmServiceConnector implements AppConnector {
   String? _isolateId;
   StreamSubscription<Event>? _serviceEventSubscription;
 
+  /// Whether the service event stream answered, so hot reload can find the
+  /// flutter tool's `reloadSources` service.
+  bool _serviceStreamJoined = false;
+
   final Map<String, String?> _registeredServices = {};
   final Map<String, List<Completer<String?>>> _pendingServiceRequests = {};
 
@@ -30,10 +34,14 @@ class VmServiceConnector implements AppConnector {
   @override
   bool get isConnected => _service != null && _isolateId != null;
 
+  /// How long [connect] waits for the app before it gives up.
+  static const connectTimeout = Duration(seconds: 30);
+
   /// Connects to a VM service at the given URI.
   ///
+  /// Throws [TimeoutException] when the app does not answer within [timeout].
   /// Single-use: throws [StateError] if this connector was used before.
-  Future<void> connect(String uri) async {
+  Future<void> connect(String uri, {Duration timeout = connectTimeout}) async {
     if (_service != null || _done.isCompleted) {
       throw StateError(
         'VmServiceConnector is single-use; create a new one per connection',
@@ -43,36 +51,60 @@ class VmServiceConnector implements AppConnector {
     _logger.info('Connecting to VM service at $uri');
 
     try {
-      final service = _service = await vmServiceConnectUri(uri);
-      unawaited(service.onDone.then((_) => _markDone()));
-      _serviceEventSubscription = _service!.onServiceEvent.listen((e) {
-        switch (e.kind) {
-          case EventKind.kServiceRegistered:
-            final serviceName = e.service!;
-            _registeredServices[serviceName] = e.method;
-            _logger.info('Service registered: $serviceName -> ${e.method}');
-            if (_pendingServiceRequests.containsKey(serviceName)) {
-              for (final completer in _pendingServiceRequests[serviceName]!) {
-                completer.complete(e.method);
-              }
-              _pendingServiceRequests.remove(serviceName);
-            }
-          case EventKind.kServiceUnregistered:
-            _registeredServices.remove(e.service!);
-            _logger.info('Service unregistered: ${e.service}');
-          default:
-            _logger.info('Service event: $e');
-        }
-      });
-      await _service!.streamListen(EventStreams.kService);
-
-      _isolateId = await _findIsolateWithPinocchioExtensions();
-      _logger.info('Connected to isolate: $_isolateId');
+      await _connect(uri).timeout(timeout);
+    } on TimeoutException {
+      _logger.severe('VM service at $uri did not answer within $timeout');
+      await disconnect();
+      throw TimeoutException(appNotAnsweringMessage(uri, timeout), timeout);
     } catch (err) {
       _logger.severe('Failed to connect to VM service', err);
       await disconnect();
       rethrow;
     }
+  }
+
+  Future<void> _connect(String uri) async {
+    final service = await vmServiceConnectUri(uri);
+    // connect timed out while the socket was opening; nobody owns it now.
+    if (_done.isCompleted) {
+      await service.dispose();
+      return;
+    }
+    _service = service;
+    unawaited(service.onDone.then((_) => _markDone()));
+    _serviceEventSubscription = service.onServiceEvent.listen((e) {
+      switch (e.kind) {
+        case EventKind.kServiceRegistered:
+          final serviceName = e.service!;
+          _registeredServices[serviceName] = e.method;
+          _logger.info('Service registered: $serviceName -> ${e.method}');
+          if (_pendingServiceRequests.containsKey(serviceName)) {
+            for (final completer in _pendingServiceRequests[serviceName]!) {
+              completer.complete(e.method);
+            }
+            _pendingServiceRequests.remove(serviceName);
+          }
+        case EventKind.kServiceUnregistered:
+          _registeredServices.remove(e.service!);
+          _logger.info('Service unregistered: ${e.service}');
+        default:
+          _logger.info('Service event: $e');
+      }
+    });
+    // DDS sometimes never answers this; carry on without service events.
+    try {
+      await service
+          .streamListen(EventStreams.kService)
+          .timeout(const Duration(milliseconds: 500));
+      _serviceStreamJoined = true;
+    } catch (err) {
+      _logger.info('Skipped the service event stream: $err');
+    }
+
+    final isolateId = await _findIsolateWithPinocchioExtensions();
+    if (_done.isCompleted) return; // connect timed out meanwhile.
+    _isolateId = isolateId;
+    _logger.info('Connected to isolate: $_isolateId');
   }
 
   void _markDone() {
@@ -179,6 +211,13 @@ class VmServiceConnector implements AppConnector {
 
     _logger.info('Performing hot reload');
 
+    // Without service events we can't see the flutter tool's reload, and the
+    // VM's own reloadSources doesn't rebuild the widgets.
+    if (!_serviceStreamJoined) {
+      _logger.warning('Hot reload unavailable: no service event stream');
+      return false;
+    }
+
     try {
       final method = await _waitForServiceRegistration('reloadSources');
       if (method == null) {
@@ -242,6 +281,12 @@ class VmServiceConnector implements AppConnector {
     );
   }
 }
+
+/// The error text for an app at [uri] that did not answer within [after].
+String appNotAnsweringMessage(String uri, Duration after) =>
+    'No answer from the app at $uri after ${after.inSeconds} s. Check that '
+    'the device is awake, the app is not paused in the debugger, and the URI '
+    'is current (it changes on every flutter run).';
 
 /// The [VmServiceExtensionException] for an [RPCError] from calling the
 /// extension [extensionName].

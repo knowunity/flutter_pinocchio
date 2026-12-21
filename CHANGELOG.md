@@ -1,3 +1,7 @@
+# Unreleased
+
+- **`connect` no longer hangs when the app doesn't answer.** It waited forever when the device was asleep, the app was paused in the debugger, or DDS never answered the service stream subscription. `connect` and its version check now give up after 30 seconds with an error that says what to check. The service stream subscription waits at most 500 ms; without it, `hot_reload` reports a failure instead of waiting.
+
 # 0.6.3
 
 - **The Pinocchio image at the top of the README shows on pub.dev.** It used a path relative to the repository root, which pub.dev looked up under each package's folder, where the image doesn't exist. It now loads from its full GitHub address.
