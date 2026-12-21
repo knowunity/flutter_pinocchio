@@ -107,6 +107,26 @@ void main() {
     expect(context.connections.isEmpty, isTrue);
   });
 
+  test('a version check that never answers times out and cleans up', () async {
+    context = VmServiceContext(
+      connectorFactory: factory.call,
+      handshakeTimeout: const Duration(milliseconds: 100),
+    );
+    factory.versionHangs = true;
+
+    final result = await connect();
+
+    expect(result.isError, isTrue);
+    expect(textOf(result), contains('paused in the debugger'));
+    expect(factory.opened.single.disconnectCount, 1);
+    expect(context.connections.isEmpty, isTrue);
+
+    factory.versionHangs = false;
+    final retry = await connect();
+    expect(retry.isError, anyOf(isNull, isFalse));
+    expect(context.connections.names, ['app1']);
+  });
+
   test('disconnect closes the app and succeeds even with none', () async {
     await connect();
 

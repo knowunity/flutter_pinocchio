@@ -24,7 +24,9 @@ final class VmServiceContext {
     bool jsonMode = false,
     String? screenshotDir,
     ConnectorFactory? connectorFactory,
+    Duration handshakeTimeout = VmServiceConnector.connectTimeout,
   }) : _jsonMode = jsonMode,
+       _handshakeTimeout = handshakeTimeout,
        _screenshotDir = screenshotDir,
        _connectorFactory = connectorFactory ?? _connectVmService,
        _logger = logging.Logger('VmServiceContext');
@@ -32,6 +34,9 @@ final class VmServiceContext {
   final bool _jsonMode;
   final String? _screenshotDir;
   final ConnectorFactory _connectorFactory;
+
+  /// How long `connect` waits for the binding's version answer.
+  final Duration _handshakeTimeout;
   final logging.Logger _logger;
 
   final connections = ConnectionRegistry();
@@ -153,7 +158,7 @@ final class VmServiceContext {
         // An app paused in the debugger passes connect but hangs here.
         final info = await connector
             .call(PinocchioExtensions.getVersion)
-            .timeout(VmServiceConnector.connectTimeout);
+            .timeout(_handshakeTimeout);
         final bindingVersion = info['version'] as String;
         if (bindingVersion != v.version) {
           await connector.disconnect();
@@ -166,9 +171,7 @@ final class VmServiceContext {
         platform = info['platform'] as String?;
       } on TimeoutException {
         await connector.disconnect();
-        return errorResult(
-          appNotAnsweringMessage(uri, VmServiceConnector.connectTimeout),
-        );
+        return errorResult(appNotAnsweringMessage(uri, _handshakeTimeout));
       } catch (err) {
         _logger.warning('Failed to check binding version', err);
         await connector.disconnect();

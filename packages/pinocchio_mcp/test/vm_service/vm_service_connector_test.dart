@@ -88,8 +88,12 @@ void main() {
     late HttpServer server;
     late String uri;
 
-    /// Starts a VM service that answers only the methods in [answers].
-    Future<void> serve(Map<String, Map<String, dynamic>> answers) async {
+    /// Starts a VM service that answers only the methods in [answers], each
+    /// after its delay in [delays].
+    Future<void> serve(
+      Map<String, Map<String, dynamic>> answers, {
+      Map<String, Duration> delays = const {},
+    }) async {
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       uri = 'ws://127.0.0.1:${server.port}/ws';
       server.transform(WebSocketTransformer()).listen((socket) {
@@ -97,13 +101,17 @@ void main() {
           final request = jsonDecode(message as String) as Map<String, dynamic>;
           final result = answers[request['method']];
           if (result == null) return; // Never answer, like a stuck app.
-          socket.add(
-            jsonEncode({
-              'jsonrpc': '2.0',
-              'id': request['id'],
-              'result': result,
-            }),
-          );
+          final delay = delays[request['method']] ?? Duration.zero;
+          Future<void>.delayed(delay, () {
+            if (socket.closeCode != null) return;
+            socket.add(
+              jsonEncode({
+                'jsonrpc': '2.0',
+                'id': request['id'],
+                'result': result,
+              }),
+            );
+          });
         });
       });
     }
@@ -131,22 +139,7 @@ void main() {
     test(
       'carries on without the service stream, then hot reload fails',
       () async {
-        await serve({
-          'getVM': {
-            'type': 'VM',
-            'isolates': [
-              {'type': '@Isolate', 'id': 'isolates/1', 'name': 'main'},
-            ],
-          },
-          'getIsolate': {
-            'type': 'Isolate',
-            'id': 'isolates/1',
-            'name': 'main',
-            'extensionRPCs': [
-              '${PinocchioExtensions.prefix}${PinocchioExtensions.getLogs}',
-            ],
-          },
-        });
+        await serve(_pinocchioApp);
         final connector = VmServiceConnector();
         addTearDown(connector.disconnect);
 
@@ -156,5 +149,41 @@ void main() {
         expect(await connector.hotReload(), isFalse);
       },
     );
+
+    test('a late service stream answer still enables hot reload', () async {
+      await serve(
+        {
+          ..._pinocchioApp,
+          'streamListen': {'type': 'Success'},
+          'reloadSources': {'type': 'ReloadReport', 'success': true},
+        },
+        delays: {'streamListen': const Duration(milliseconds: 800)},
+      );
+      final connector = VmServiceConnector();
+      addTearDown(connector.disconnect);
+
+      await connector.connect(uri, timeout: const Duration(seconds: 5));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+
+      expect(await connector.hotReload(), isTrue);
+    });
   });
 }
+
+/// The answers of an app whose only isolate runs pinocchio_flutter.
+const _pinocchioApp = <String, Map<String, dynamic>>{
+  'getVM': {
+    'type': 'VM',
+    'isolates': [
+      {'type': '@Isolate', 'id': 'isolates/1', 'name': 'main'},
+    ],
+  },
+  'getIsolate': {
+    'type': 'Isolate',
+    'id': 'isolates/1',
+    'name': 'main',
+    'extensionRPCs': [
+      '${PinocchioExtensions.prefix}${PinocchioExtensions.getLogs}',
+    ],
+  },
+};
