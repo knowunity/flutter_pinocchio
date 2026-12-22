@@ -43,6 +43,25 @@ void main() {
 > `kDebugMode && !Platform.environment.containsKey('FLUTTER_TEST')` (`Platform` is from `dart:io`, so
 > not on web), or use a separate test entrypoint that doesn't initialize Pinocchio.
 
+### With Sentry
+
+`SentryFlutter.init` creates its own binding if there isn't one yet. Initialize Pinocchio before it, not
+inside `appRunner`:
+
+```dart
+Future<void> main() async {
+  if (kDebugMode) {
+    PinocchioBinding.ensureInitialized();
+  }
+  await SentryFlutter.init(
+    (options) => options.dsn = '<your dsn>',
+    appRunner: () => runApp(const MyApp()),
+  );
+}
+```
+
+Sentry then uses the Pinocchio binding, which turns off its frame tracking in debug builds.
+
 ### Combining with another binding
 
 If another package also needs its own binding, build one binding class that mixes in both, and
