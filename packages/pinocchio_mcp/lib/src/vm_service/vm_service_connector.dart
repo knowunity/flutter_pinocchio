@@ -45,6 +45,14 @@ class VmServiceConnector implements AppConnector {
   /// How long [connect] waits for the app before it gives up.
   static const connectTimeout = Duration(seconds: 30);
 
+  /// How long a call to a built-in extension may take.
+  Duration callTimeout = const Duration(seconds: 30);
+
+  /// How long calls that can be slow on purpose may take: hot reload and hot
+  /// restart (they compile), `scrollTo` (up to 200 drags) and the app's own
+  /// extensions.
+  Duration slowCallTimeout = const Duration(minutes: 2);
+
   /// Connects to a VM service at the given URI.
   ///
   /// Throws [TimeoutException] when the app does not answer within [timeout].
@@ -184,12 +192,20 @@ class VmServiceConnector implements AppConnector {
 
     _logger.fine('Calling extension: $extensionName with args: $args');
 
+    final slow =
+        extensionName == PinocchioExtensions.scrollTo ||
+        !PinocchioExtensions.all.contains(extensionName);
     try {
-      if (_replacedIsolates.isNotEmpty) await _findRestartedIsolate();
-      final response = await _service!.callServiceExtension(
-        '${PinocchioExtensions.prefix}$extensionName',
-        isolateId: _isolateId,
-        args: args,
+      final response = await _answerWithin(
+        slow ? slowCallTimeout : callTimeout,
+        () async {
+          if (_replacedIsolates.isNotEmpty) await _findRestartedIsolate();
+          return _service!.callServiceExtension(
+            '${PinocchioExtensions.prefix}$extensionName',
+            isolateId: _isolateId,
+            args: args,
+          );
+        }(),
       );
 
       final responseJson = response.json;
@@ -214,6 +230,10 @@ class VmServiceConnector implements AppConnector {
     }
   }
 
+  /// [answer], or an [AppNotAnsweringException] after [limit].
+  Future<T> _answerWithin<T>(Duration limit, Future<T> answer) => answer
+      .timeout(limit, onTimeout: () => throw AppNotAnsweringException(limit));
+
   /// Performs a hot reload of the Flutter app.
   ///
   /// Returns information about the reload result.
@@ -234,13 +254,16 @@ class VmServiceConnector implements AppConnector {
     try {
       final method = await _waitForServiceRegistration('reloadSources');
       if (method == null) {
-        final report = await _service!.reloadSources(_isolateId!);
+        final report = await _answerWithin(
+          slowCallTimeout,
+          _service!.reloadSources(_isolateId!),
+        );
         _logger.fine('Hot reload completed: success=${report.success}');
         return report.success ?? false;
       } else {
-        final result = await _service!.callMethod(
-          method,
-          isolateId: _isolateId!,
+        final result = await _answerWithin(
+          slowCallTimeout,
+          _service!.callMethod(method, isolateId: _isolateId!),
         );
         _logger.fine('Hot reload completed: result=${result.json}');
         return result.json?['type'] == 'Success';
@@ -279,10 +302,17 @@ class VmServiceConnector implements AppConnector {
       );
     }
 
-    final vm = await _service!.getVM();
+    final vm = await _answerWithin(callTimeout, _service!.getVM());
     final oldIsolates = {for (final i in vm.isolates ?? <IsolateRef>[]) i.id};
     try {
-      await _service!.callMethod(method);
+      await _answerWithin(
+        slowCallTimeout,
+        // Set by the answer itself, so a restart that finishes after the limit
+        // still moves the next call to the new isolate.
+        _service!
+            .callMethod(method)
+            .then((_) => _replacedIsolates = oldIsolates),
+      );
     } on RPCError catch (err) {
       _logger.severe('Hot restart failed', err);
       throw HotRestartException(
@@ -291,7 +321,6 @@ class VmServiceConnector implements AppConnector {
       );
     }
 
-    _replacedIsolates = oldIsolates;
     await _waitForNewIsolate(isolateTimeout);
     await _waitForFirstFrame(firstFrameTimeout);
   }

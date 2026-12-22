@@ -182,6 +182,96 @@ void main() {
       expect(await connector.hotReload(), isTrue);
     });
 
+    group('then an app that stops answering', () {
+      const snapshot =
+          '${PinocchioExtensions.prefix}${PinocchioExtensions.snapshot}';
+      const scrollTo =
+          '${PinocchioExtensions.prefix}${PinocchioExtensions.scrollTo}';
+      const custom = '${PinocchioExtensions.prefix}myApp.login';
+      late Map<String, Map<String, dynamic>> answers;
+
+      Future<VmServiceConnector> connect({
+        Map<String, Duration> delays = const {},
+        List<String> services = const [],
+      }) async {
+        answers = {
+          ..._pinocchioApp,
+          'streamListen': {'type': 'Success'},
+        };
+        await serve(answers, delays: delays, services: services);
+        final connector = VmServiceConnector()
+          ..callTimeout = const Duration(milliseconds: 200)
+          ..slowCallTimeout = const Duration(seconds: 1);
+        addTearDown(connector.disconnect);
+        await connector.connect(uri, timeout: const Duration(seconds: 5));
+        return connector;
+      }
+
+      final notAnswering = throwsA(
+        isA<AppNotAnsweringException>().having(
+          (e) => '$e',
+          'text',
+          allOf(
+            contains('foreground'),
+            contains('awake'),
+            contains('paused in the debugger'),
+          ),
+        ),
+      );
+
+      test('fails the call, then works once the app is back', () async {
+        final connector = await connect();
+
+        await expectLater(
+          connector.call(PinocchioExtensions.snapshot),
+          notAnswering,
+        );
+
+        answers[snapshot] = {'elements': <Object>[]};
+        expect(
+          await connector.call(PinocchioExtensions.snapshot),
+          contains('elements'),
+        );
+      });
+
+      test('gives scrollTo and app extensions more time', () async {
+        const slow = Duration(milliseconds: 500);
+        final connector = await connect(delays: {scrollTo: slow, custom: slow});
+        answers[scrollTo] = {'status': 'Success'};
+        answers[custom] = {'status': 'Success'};
+
+        await connector.call(PinocchioExtensions.scrollTo);
+        await connector.callCustomExtension('myApp.login');
+      });
+
+      test('fails hot reload', () async {
+        final connector = await connect(services: ['reloadSources']);
+
+        await expectLater(connector.hotReload(), notAnswering);
+      });
+
+      test('fails hot restart, then follows a late one', () async {
+        final connector = await connect(
+          delays: {'s0.hotRestart': const Duration(milliseconds: 1300)},
+          services: ['hotRestart'],
+        );
+        answers['s0.hotRestart'] = {'type': 'Success'};
+
+        await expectLater(connector.hotRestart(), notAnswering);
+
+        answers['getVM'] = {
+          'type': 'VM',
+          'isolates': [
+            {'type': '@Isolate', 'id': 'isolates/2', 'name': 'main'},
+          ],
+        };
+        answers[snapshot] = {'elements': <Object>[]};
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        await connector.call(PinocchioExtensions.snapshot);
+        expect(calledIsolates.last, 'isolates/2');
+      });
+    });
+
     group('then hotRestart', () {
       const firstFrame = 'ext.flutter.didSendFirstFrameRasterizedEvent';
       const getVersion =

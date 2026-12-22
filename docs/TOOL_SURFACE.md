@@ -266,6 +266,9 @@ Coordinates were **not** removed: they're demoted and nudged.
   a generic "Server error" and puts the extension's text in `data.details`; the server reads it
   from there (the `exception` of the binding's JSON, or an app extension's plain message) and
   returns `<tool> failed: <that text>`. Stack traces go to the server log only.
+- Each call to the app has a time limit: 30 seconds, or 2 minutes for hot reload, hot restart,
+  `scroll_to(key)` and app extensions. After that the tool fails with a hint about what to check. The
+  app stays connected.
 - A uid is valid for the snapshot it came from. Since every action
   settles and returns a new snapshot, the agent always holds a fresh one.
 - Selection state needs both sides: the snapshot shows `[selected]` from semantics flags, and the app
