@@ -301,9 +301,7 @@ String _scrollAction(Entry e, bool forward) {
 /// Whether two snapshots show the same elements at the same places. Rects
 /// count: a scroll that keeps the same items on screen still moves them.
 bool _sameEntries(Snapshot a, Snapshot b) {
-  Set<String> placed(Snapshot s) =>
-      s.entries.map((e) => '${e.fingerprint}@${e.rect.join(',')}').toSet();
-  final pa = placed(a);
-  final pb = placed(b);
+  final pa = a.placements;
+  final pb = b.placements;
   return pa.length == pb.length && pa.containsAll(pb);
 }

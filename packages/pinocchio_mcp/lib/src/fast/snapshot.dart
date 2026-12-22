@@ -64,6 +64,9 @@ class Entry {
   /// value so a toggle/selection flip registers as a change, not "unchanged".
   String get fingerprint => '$id|$role|$name|$key|${states.join(',')}|$value';
 
+  /// [fingerprint] plus the rect, so an element that only moved differs too.
+  String get placement => '$fingerprint@${rect.join(',')}';
+
   /// Renders the element as one line of the snapshot grammar:
   /// `[* ]e<id> role "name" #key [states] =value @x,y`.
   String line({bool isNew = false}) {
@@ -121,6 +124,8 @@ class Snapshot {
   final bool framesPaused;
 
   Set<String> get fingerprints => entries.map((e) => e.fingerprint).toSet();
+
+  Set<String> get placements => entries.map((e) => e.placement).toSet();
 
   Entry? byUid(int uid) {
     for (final e in entries) {

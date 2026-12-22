@@ -55,10 +55,10 @@ class FastSession {
   /// when a loading affordance is up, then the element list.
   ///
   /// [expectChange] is false for read-only/idempotent results (connect, screen
-  /// refresh) so an unchanged screen is not flagged as a missed action.
+  /// refresh, waits) so an unchanged screen is not flagged as a missed action.
   ///
   /// [describe], when set, words the action line from the new snapshot and
-  /// whether the screen stayed the same (null without a previous snapshot),
+  /// whether it has the same elements, moved or not (null without a previous snapshot),
   /// instead of [action].
   Future<CallToolResult> buildResult(
     String action, {
@@ -72,6 +72,7 @@ class FastSession {
 
     var added = <String>{};
     var removed = 0;
+    var moved = 0; // only counted when nothing was added or removed.
     bool? unchanged; // null = no previous snapshot to diff against.
     if (prev != null) {
       final prevFp = prev.fingerprints;
@@ -79,6 +80,9 @@ class FastSession {
       added = curFp.difference(prevFp);
       removed = prevFp.difference(curFp).length;
       unchanged = added.isEmpty && removed == 0;
+      if (unchanged) {
+        moved = snap.placements.difference(prev.placements).length;
+      }
     }
     if (describe != null) action = describe(snap, unchanged);
 
@@ -93,6 +97,7 @@ class FastSession {
             snap: snap,
             added: added,
             removed: removed,
+            moved: moved,
             unchanged: unchanged,
             expectChange: expectChange,
             newErrors: newErrors,
@@ -103,6 +108,7 @@ class FastSession {
             snap: snap,
             added: added,
             removed: removed,
+            moved: moved,
             unchanged: unchanged,
             expectChange: expectChange,
             newErrors: newErrors,
@@ -149,6 +155,7 @@ class FastSession {
     required Snapshot snap,
     required Set<String> added,
     required int removed,
+    required int moved,
     required bool? unchanged,
     required bool expectChange,
     required int newErrors,
@@ -159,7 +166,9 @@ class FastSession {
     if (snap.framesPaused) sb.writeln(_framesPausedWarning);
 
     if (unchanged != null) {
-      if (unchanged) {
+      if (moved > 0) {
+        sb.writeln('Δ: $moved element(s) moved');
+      } else if (unchanged) {
         if (expectChange) sb.writeln(_unchangedWarning);
       } else {
         sb.writeln('Δ: screen changed (+${added.length} −$removed)');
@@ -195,6 +204,7 @@ class FastSession {
     required Snapshot snap,
     required Set<String> added,
     required int removed,
+    required int moved,
     required bool? unchanged,
     required bool expectChange,
     required int newErrors,
@@ -205,7 +215,9 @@ class FastSession {
       if (snap.route != null) 'route': snap.route,
       if (snap.framesPaused) 'framesPaused': true,
       if (unchanged != null)
-        'delta': unchanged
+        'delta': moved > 0
+            ? {'moved': moved}
+            : unchanged
             ? {'unchanged': true}
             : {'added': added.length, 'removed': removed},
       'newErrors': newErrors,

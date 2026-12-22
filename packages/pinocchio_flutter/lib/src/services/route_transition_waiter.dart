@@ -10,9 +10,15 @@ import 'package:flutter/widgets.dart';
 /// doesn't delay this, unlike waiting for
 /// [SchedulerBinding.transientCallbackCount] to reach zero.
 ///
+/// A popped route is no longer its Navigator's top route, so to wait for a pop
+/// to finish, pass the [topRoutes] from before it as [leaving].
+///
 /// Returns `true` once no route is transitioning, or `false` if [timeout]
 /// elapses first.
-Future<bool> waitForRouteTransitions({required Duration timeout}) async {
+Future<bool> waitForRouteTransitions({
+  required Duration timeout,
+  List<Route<dynamic>> leaving = const [],
+}) async {
   final scheduler = SchedulerBinding.instance;
   final timedOut = Completer<void>();
   final timer = Timer(timeout, timedOut.complete);
@@ -29,7 +35,7 @@ Future<bool> waitForRouteTransitions({required Duration timeout}) async {
       await nextFrame();
     }
 
-    while (_isAnyRouteTransitioning()) {
+    while (_isAnyRouteTransitioning() || leaving.any(_isAnimating)) {
       if (timedOut.isCompleted) {
         return false;
       }
@@ -42,36 +48,31 @@ Future<bool> waitForRouteTransitions({required Duration timeout}) async {
   }
 }
 
-bool _isAnyRouteTransitioning() {
-  final root = WidgetsBinding.instance.rootElement;
-  if (root == null) {
-    return false;
-  }
+/// The top route of every [Navigator] in the app.
+List<Route<dynamic>> topRoutes() => [
+  for (final navigator in _navigators()) ?_topRoute(navigator),
+];
 
-  var transitioning = false;
+bool _isAnyRouteTransitioning() => _navigators().any(
+  (navigator) =>
+      navigator.userGestureInProgress || _isAnimating(_topRoute(navigator)),
+);
+
+List<NavigatorState> _navigators() {
+  final navigators = <NavigatorState>[];
   void visit(Element element) {
-    if (transitioning) {
-      return;
-    }
     if (element is StatefulElement && element.state is NavigatorState) {
-      transitioning = _isTransitioning(element.state as NavigatorState);
-      if (transitioning) {
-        return;
-      }
+      navigators.add(element.state as NavigatorState);
     }
     element.visitChildren(visit);
   }
 
-  visit(root);
+  WidgetsBinding.instance.rootElement?.visitChildren(visit);
 
-  return transitioning;
+  return navigators;
 }
 
-bool _isTransitioning(NavigatorState navigator) {
-  if (navigator.userGestureInProgress) {
-    return true;
-  }
-
+Route<dynamic>? _topRoute(NavigatorState navigator) {
   // Returning true on the first route makes popUntil a read-only peek at the
   // top route, the one a pop would act on.
   Route<dynamic>? top;
@@ -80,7 +81,8 @@ bool _isTransitioning(NavigatorState navigator) {
     return true;
   });
 
-  final route = top;
-
-  return route is TransitionRoute && (route.animation?.isAnimating ?? false);
+  return top;
 }
+
+bool _isAnimating(Route<dynamic>? route) =>
+    route is TransitionRoute && (route.animation?.isAnimating ?? false);
