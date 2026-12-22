@@ -207,7 +207,12 @@ void registerCoreTools(AppToolServer server, ToolRunner runner) {
               buildMatcher({'key': args['submit_key']}),
             );
           } else if (args['submit_label'] case final String label) {
-            await conn.tapEntry(await conn.resolveLabel(label));
+            // The button may only appear once there is text. Not stored as
+            // lastSnapshot, which is the `Δ` baseline.
+            final typed = await captureSnapshot(connector);
+            await conn.tapEntry(
+              await conn.resolveLabel(label, snapshot: typed),
+            );
           }
         } catch (e) {
           return errorResult(

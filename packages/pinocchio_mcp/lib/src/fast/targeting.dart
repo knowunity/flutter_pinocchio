@@ -34,10 +34,12 @@ extension FastTargeting on FastSession {
     );
   }
 
-  /// Resolves a label query against the last snapshot: an exact match beats a
-  /// substring; ambiguity and misses throw with an actionable candidate list.
-  Future<Entry> resolveLabel(String query) async {
-    final snap = lastSnapshot ??= await captureSnapshot(connector);
+  /// Resolves a label query against [snapshot], or the last snapshot when
+  /// null: an exact match beats a substring; ambiguity and misses throw with an
+  /// actionable candidate list.
+  Future<Entry> resolveLabel(String query, {Snapshot? snapshot}) async {
+    final snap =
+        snapshot ?? (lastSnapshot ??= await captureSnapshot(connector));
     final hits = _labelHits(snap, query);
     if (hits.length == 1) return hits.first;
     if (hits.isEmpty) {
