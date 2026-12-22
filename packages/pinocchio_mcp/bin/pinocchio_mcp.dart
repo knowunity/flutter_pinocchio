@@ -40,7 +40,8 @@ Future<int> main(List<String> arguments) async {
       return 0;
     }
 
-    return await runMcpServer(ServerConfig.fromArgs(results));
+    // Exit explicitly: a connect call in flight would keep the process alive.
+    exit(await runMcpServer(ServerConfig.fromArgs(results)));
   } on FormatException catch (e) {
     stderr
       ..writeln(e.message)
