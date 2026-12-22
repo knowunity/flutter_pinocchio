@@ -121,7 +121,7 @@ widgets, loading markers, and using it alongside `flutter test`.
 ### 4. Connect and drive
 
 Run your app in debug mode (`flutter run`) and copy the VM service URI from the output. Then tell
-your agent to connect and what to do, for example: *"Connect to ws://127.0.0.1:52341/abc=/ws, open
+your agent to connect and what to do, for example: *"Connect to http://127.0.0.1:52341/abc=/, open
 Settings and turn on dark mode."* `connect` must come before any other tool. After that, every
 action returns the updated screen.
 
@@ -169,7 +169,8 @@ Details: [Several apps](./docs/TOOL_SURFACE.md#several-apps).
 
 - **Debug builds only.** Pinocchio relies on the VM service, which release builds don't have, and
   the setup above initializes the binding only under `kDebugMode`.
-- **You paste the VM service URI.** Copy the `ws://…/ws` from the `flutter run` output.
+- **You paste the VM service URI.** Copy the `http://127.0.0.1:…/…=/` link from the `flutter run`
+  output.
 - **The agent doesn't know your product.** It can see and drive the UI, but tell it the target
   screen, the expected labels or keys, and any preconditions for reliable flows.
 - **Simulated input is best effort.** Gestures, focus and text entry can behave differently with

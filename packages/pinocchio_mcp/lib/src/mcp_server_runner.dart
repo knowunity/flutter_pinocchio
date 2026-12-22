@@ -23,7 +23,7 @@ ADDRESS elements in this order:
 
 Usage:
 1. Start the Flutter app in debug mode and note the VM service URI (e.g.,
-   ws://127.0.0.1:8181/ws).
+   http://127.0.0.1:8181/AbC=/).
 2. Use "connect" with that URI — it returns the initial screen snapshot.
 3. Drive the app with "tap", "type" (fill a field, optionally submit in the
    same call), "scroll_to", "swipe", "back", "navigate" (open a route directly).

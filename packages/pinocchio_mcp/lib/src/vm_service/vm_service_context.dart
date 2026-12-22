@@ -14,9 +14,30 @@ import 'package:pinocchio_mcp/src/vm_service/tools/system_tools.dart';
 import 'package:pinocchio_mcp/src/vm_service/tools/tool_runner.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_connector.dart';
 import 'package:mcp_dart/mcp_dart.dart';
+import 'package:vm_service/utils.dart';
 
 typedef ConnectorFactory =
     Future<AppConnector> Function(String uri, logging.Logger logger);
+
+/// Turns [input] into the WebSocket URI of a VM service. Takes the URI as
+/// `flutter run` prints it, its WebSocket form, or a DevTools link that carries
+/// one in `uri=`. Returns null when it is none of these.
+String? _webSocketUri(String input) {
+  try {
+    var uri = Uri.parse(input.trim());
+    final devToolsTarget = uri.queryParameters['uri'];
+    if (devToolsTarget != null) uri = Uri.parse(devToolsTarget);
+    if (!const {'http', 'https', 'ws', 'wss'}.contains(uri.scheme) ||
+        uri.host.isEmpty) {
+      return null;
+    }
+    return convertToWebSocketUrl(serviceProtocolUrl: uri).toString();
+  } on FormatException {
+    return null;
+  } on ArgumentError {
+    return null; // Broken percent-encoding in the query.
+  }
+}
 
 /// Holds the connected apps and registers the MCP tools that act on them.
 final class VmServiceContext {
@@ -77,17 +98,19 @@ final class VmServiceContext {
         'connect',
         description:
             'Connects to a Flutter app via its VM service URI and returns its '
-            'first screen. Must be called before any other tool. The URI looks '
-            'like ws://127.0.0.1:PORT/ws and is printed in the app output when '
-            'running in debug mode. Already connected apps stay connected: '
-            'connect several apps (e.g. two simulators) and pick one per call '
-            'with the "app" parameter.',
+            'first screen. Must be called before any other tool. Pass the URI '
+            'as `flutter run` prints it (http://127.0.0.1:PORT/TOKEN=/); its '
+            'ws://…/ws form and a DevTools link work too. Already connected '
+            'apps stay connected: connect several apps (e.g. two simulators) '
+            'and pick one per call with the "app" parameter.',
         annotations: const ToolAnnotations(title: 'Connect to App'),
         inputSchema: ToolInputSchema(
           properties: {
             'uri': JsonSchema.string(
               description:
-                  'VM service URI (e.g., ws://127.0.0.1:8181/ws). This is printed in the Flutter app console when running in debug mode.',
+                  'VM service URI as `flutter run` prints it (e.g., '
+                  'http://127.0.0.1:8181/AbC=/), its ws://…/ws form, or a '
+                  'DevTools link.',
             ),
             'name': JsonSchema.string(
               description:
@@ -126,7 +149,14 @@ final class VmServiceContext {
 
   /// Body of the `connect` tool. Adds a connection and keeps the existing
   /// ones.
-  Future<CallToolResult> connectApp(String uri, {String? name}) async {
+  Future<CallToolResult> connectApp(String input, {String? name}) async {
+    final uri = _webSocketUri(input);
+    if (uri == null) {
+      return errorResult(
+        '"$input" is not a VM service URI. Pass it as `flutter run` prints '
+        'it, e.g. http://127.0.0.1:8181/AbC=/.',
+      );
+    }
     _logger.info('Connecting to app at $uri');
 
     if (name != null) {

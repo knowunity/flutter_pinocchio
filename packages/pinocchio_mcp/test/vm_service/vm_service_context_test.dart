@@ -83,6 +83,46 @@ void main() {
     },
   );
 
+  const target = 'ws://127.0.0.1:52341/abc=/ws';
+  for (final (input, expected) in [
+    ('http://127.0.0.1:52341/abc=/', target),
+    ('http://127.0.0.1:52341/abc=', target),
+    (' http://127.0.0.1:52341/abc=/\n', target),
+    (target, target),
+    ('https://example.test/abc=/', 'wss://example.test/abc=/ws'),
+    ('http://127.0.0.1:9101?uri=http://127.0.0.1:52341/abc=/', target),
+    ('http://127.0.0.1:52341/abc=/devtools/?uri=$target', target),
+    (
+      'http://127.0.0.1:9101/inspector'
+          '?uri=http%3A%2F%2F127.0.0.1%3A52341%2Fabc%3D%2F',
+      target,
+    ),
+  ]) {
+    test('connect turns "${input.trim()}" into $expected', () async {
+      await connect(input);
+
+      expect(context.connections['app1']!.uri, expected);
+    });
+  }
+
+  for (final input in [
+    '',
+    'garbage',
+    'localhost:52341/abc=/',
+    '127.0.0.1:52341/abc=/',
+    'file:///tmp/app',
+    'http://127.0.0.1:9101?uri=garbage',
+    'http://127.0.0.1:9101?uri=%FF',
+  ]) {
+    test('connect rejects "$input" without opening a connection', () async {
+      final result = await connect(input);
+
+      expect(result.isError, isTrue);
+      expect(textOf(result), contains('is not a VM service URI'));
+      expect(factory.opened, isEmpty);
+    });
+  }
+
   test('a second connect keeps the first app', () async {
     await connect('ws://127.0.0.1:1/ws');
     await connect('ws://127.0.0.1:2/ws');
