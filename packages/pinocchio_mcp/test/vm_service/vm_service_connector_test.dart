@@ -265,6 +265,24 @@ void main() {
         );
       });
 
+      test('fails when the restarted app stops at a breakpoint', () async {
+        answers.remove(firstFrame); // Never answers.
+        final connector = await connect(
+          onRequest: (method) {
+            if (method == 's0.hotRestart') {
+              answers['getVM'] = vmWith(['isolates/2']);
+            }
+          },
+        );
+
+        await expectLater(
+          connector.hotRestart(
+            firstFrameTimeout: const Duration(milliseconds: 200),
+          ),
+          throwsA(_hotRestartError('paused in the debugger')),
+        );
+      });
+
       test('fails when no new isolate runs pinocchio, then recovers', () async {
         final connector = await connect();
 

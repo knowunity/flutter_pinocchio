@@ -319,7 +319,8 @@ class VmServiceConnector implements AppConnector {
   /// Waits until the app has drawn its first frame. Before that the screen is
   /// empty, e.g. while `main()` still runs its setup ahead of `runApp`.
   ///
-  /// Gives up silently after [timeout]: a hidden app draws no frames.
+  /// Gives up silently after [timeout] while the app still answers: a hidden
+  /// app draws no frames. Throws [HotRestartException] when it doesn't answer.
   Future<void> _waitForFirstFrame(Duration timeout) async {
     final sw = Stopwatch()..start();
     while (sw.elapsed < timeout) {
@@ -329,7 +330,11 @@ class VmServiceConnector implements AppConnector {
         ).timeout(timeout);
         if (response['enabled'] == 'true') return;
       } on TimeoutException {
-        break;
+        throw const HotRestartException(
+          'The app restarted but does not answer. It is probably paused in '
+          'the debugger, e.g. at a breakpoint in main(). Resume it, then call '
+          'screen.',
+        );
       }
       await Future<void>.delayed(_restartPollInterval);
     }
