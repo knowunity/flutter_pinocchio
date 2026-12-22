@@ -19,6 +19,10 @@ class VmServiceConnector implements AppConnector {
   VmService? _service;
   String? _isolateId;
 
+  /// The isolates from before a hot restart whose new isolate is not found
+  /// yet. Empty once [_isolateId] is current.
+  Set<String?> _replacedIsolates = const {};
+
   /// The platform from the last `getVersion` answer, which the `connect` tool
   /// asks for. Kept because a paused app could not answer [hotRestart].
   String? _platform;
@@ -181,6 +185,7 @@ class VmServiceConnector implements AppConnector {
     _logger.fine('Calling extension: $extensionName with args: $args');
 
     try {
+      if (_replacedIsolates.isNotEmpty) await _findRestartedIsolate();
       final response = await _service!.callServiceExtension(
         '${PinocchioExtensions.prefix}$extensionName',
         isolateId: _isolateId,
@@ -274,6 +279,8 @@ class VmServiceConnector implements AppConnector {
       );
     }
 
+    final vm = await _service!.getVM();
+    final oldIsolates = {for (final i in vm.isolates ?? <IsolateRef>[]) i.id};
     try {
       await _service!.callMethod(method);
     } on RPCError catch (err) {
@@ -284,31 +291,37 @@ class VmServiceConnector implements AppConnector {
       );
     }
 
-    _isolateId = await _waitForNewIsolate(_isolateId!, isolateTimeout);
-    _logger.info('Restarted into isolate: $_isolateId');
+    _replacedIsolates = oldIsolates;
+    await _waitForNewIsolate(isolateTimeout);
     await _waitForFirstFrame(firstFrameTimeout);
   }
 
-  /// Waits for an isolate other than [oldIsolateId] to register the pinocchio
-  /// extensions, which happens some time into the app's `main()`.
-  Future<String> _waitForNewIsolate(
-    String oldIsolateId,
-    Duration timeout,
-  ) async {
+  /// Moves the connection to the isolate that replaced [_replacedIsolates].
+  Future<void> _findRestartedIsolate() async {
+    _isolateId = await _findIsolateWithPinocchioExtensions(
+      except: _replacedIsolates,
+    );
+    _replacedIsolates = const {};
+    _logger.info('Restarted into isolate: $_isolateId');
+  }
+
+  /// Waits for the restarted app to register the pinocchio extensions, which
+  /// happens some time into its `main()`. If that takes longer than [timeout],
+  /// the next [call] looks again.
+  Future<void> _waitForNewIsolate(Duration timeout) async {
     final sw = Stopwatch()..start();
     while (true) {
       _ensureConnected(); // The app may quit while it restarts.
       try {
-        return await _findIsolateWithPinocchioExtensions(
-          except: oldIsolateId,
-        ).timeout(timeout);
+        return await _findRestartedIsolate().timeout(timeout);
       } on Exception catch (err) {
         if (sw.elapsed >= timeout) {
           _logger.severe('No new isolate after the hot restart', err);
           throw HotRestartException(
             'The app restarted, but Pinocchio did not start within '
             '${timeout.inSeconds} s. Check that main() still initializes '
-            'pinocchio_flutter and does not fail before that.',
+            'pinocchio_flutter and does not fail before that. If it is paused '
+            'in the debugger, resume it and call screen.',
           );
         }
       }
@@ -348,10 +361,12 @@ class VmServiceConnector implements AppConnector {
       '${PinocchioExtensions.prefix}${PinocchioExtensions.getLogs}';
 
   /// Finds the first isolate that has the pinocchio extensions, skipping the
-  /// one with the id [except].
+  /// ones with an id in [except].
   ///
   /// Throws an exception if no suitable isolate is found.
-  Future<String> _findIsolateWithPinocchioExtensions({String? except}) async {
+  Future<String> _findIsolateWithPinocchioExtensions({
+    Set<String?> except = const {},
+  }) async {
     final vm = await _service!.getVM();
     if (vm.isolates == null || vm.isolates!.isEmpty) {
       throw Exception('No isolates found in the VM');
@@ -359,7 +374,7 @@ class VmServiceConnector implements AppConnector {
 
     // Find the first isolate that has the getLogs extension
     for (final isolateRef in vm.isolates!) {
-      if (isolateRef.id == null || isolateRef.id == except) {
+      if (isolateRef.id == null || except.contains(isolateRef.id)) {
         continue;
       }
 

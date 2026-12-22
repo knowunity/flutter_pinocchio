@@ -87,6 +87,7 @@ void main() {
   group('VmServiceConnector.connect', () {
     late HttpServer server;
     late String uri;
+    late List<Object?> calledIsolates;
 
     /// Starts a VM service that answers only the methods in [answers], each
     /// after its delay in [delays]. An answer with a `code` is an error.
@@ -99,12 +100,15 @@ void main() {
       List<String> services = const [],
       void Function(String method)? onRequest,
     }) async {
+      calledIsolates = [];
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       uri = 'ws://127.0.0.1:${server.port}/ws';
       server.transform(WebSocketTransformer()).listen((socket) {
         socket.listen((message) {
           final request = jsonDecode(message as String) as Map<String, dynamic>;
           onRequest?.call(request['method'] as String);
+          final params = request['params'] as Map<String, dynamic>?;
+          calledIsolates.add(params?['isolateId']);
           final result = answers[request['method']];
           if (result == null) return; // Never answer, like a stuck app.
           final delay = delays[request['method']] ?? Duration.zero;
@@ -284,7 +288,14 @@ void main() {
       });
 
       test('fails when no new isolate runs pinocchio, then recovers', () async {
-        final connector = await connect();
+        var restarts = 0;
+        final connector = await connect(
+          onRequest: (method) {
+            if (method == 's0.hotRestart' && ++restarts == 2) {
+              answers['getVM'] = vmWith(['isolates/2', 'isolates/3']);
+            }
+          },
+        );
 
         await expectLater(
           connector.hotRestart(
@@ -293,10 +304,13 @@ void main() {
           throwsA(_hotRestartError('main() still initializes')),
         );
 
-        // main() is fixed; the old isolate no longer answers.
-        answers[getVersion] = {'code': 105, 'message': 'collected'};
+        // main() was only paused: the next call finds the new isolate.
         answers['getVM'] = vmWith(['isolates/2']);
+        await connector.call('didSendFirstFrameRasterizedEvent');
+        expect(calledIsolates.last, 'isolates/2');
+
         await connector.hotRestart();
+        expect(calledIsolates.last, 'isolates/3');
       });
 
       test('fails when the app was not started with flutter run', () async {
