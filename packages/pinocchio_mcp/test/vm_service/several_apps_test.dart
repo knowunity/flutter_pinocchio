@@ -86,6 +86,16 @@ void main() {
       expect(context.connections.length, 1);
     });
 
+    test('rejects a connected app given in its http form', () async {
+      await connectAs('ios', 'ws://127.0.0.1:1/ws');
+
+      final result = await context.connectApp('http://127.0.0.1:1/');
+
+      expect(result.isError, isTrue);
+      expect(textsOf(result).single, contains('already connected as "ios"'));
+      expect(factory.opened, hasLength(1));
+    });
+
     test(
       'a second app result names it and the apps already connected',
       () async {
