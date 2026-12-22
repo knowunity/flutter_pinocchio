@@ -103,7 +103,7 @@ mixin PinocchioBindingMixin
     final existing = _existingWidgetsBinding();
     if (existing == null) return create();
     if (existing is T) return existing;
-    throw FlutterError.fromParts([
+    final error = FlutterError.fromParts([
       ErrorSummary(
         'Cannot initialize $T: a ${existing.runtimeType} is already '
         'installed as the WidgetsBinding.',
@@ -115,6 +115,9 @@ mixin PinocchioBindingMixin
         'that mixes in both, and initialize that one.',
       ),
     ]);
+    // Error handlers around main() can swallow the throw, so print it too.
+    debugPrint(error.message);
+    throw error;
   }
 
   static WidgetsBinding? _existingWidgetsBinding() {
