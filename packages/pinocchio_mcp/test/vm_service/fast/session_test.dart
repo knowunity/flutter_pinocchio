@@ -92,6 +92,22 @@ void main() {
     expect(text, contains('* e2 button "Next"')); // new element marked
   });
 
+  test('reports elements that only moved as a change', () async {
+    connector.tree = [node(1, 'Save'), node(2, 'Next')];
+    await session.buildResult('first');
+
+    connector.tree = [
+      {
+        ...node(1, 'Save'),
+        'rect': [0, 323, 100, 40],
+      },
+      node(2, 'Next'),
+    ];
+    final text = textOf(await session.buildResult('Scrolled to #save.'));
+    expect(text, contains('Δ: 1 element(s) moved'));
+    expect(text, isNot(contains('unchanged')));
+  });
+
   test('raises the new-error flag when the log cursor advances', () async {
     connector
       ..tree = [node(1, 'Save')]
@@ -199,6 +215,17 @@ void main() {
           jsonDecode(textOf(await jsonSession.buildResult('again')))
               as Map<String, dynamic>;
       expect(delta['delta'], {'added': 1, 'removed': 1});
+
+      connector.tree = [
+        {
+          ...node(2, 'Next'),
+          'rect': [0, 323, 100, 40],
+        },
+      ];
+      final moved =
+          jsonDecode(textOf(await jsonSession.buildResult('scrolled')))
+              as Map<String, dynamic>;
+      expect(moved['delta'], {'moved': 1});
 
       final stale =
           jsonDecode(textOf(await jsonSession.staleResult('gone')))

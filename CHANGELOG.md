@@ -1,5 +1,9 @@
 # Unreleased
 
+- **Actions that worked no longer read `Δ: unchanged — the action had no visible effect`.** Agents took that as a failed action and retried.
+  - When elements only moved, as after a short scroll, the result now reads `Δ: 3 element(s) moved` (`"delta": {"moved": 3}` in JSON mode).
+  - `wait_for` and `wait_for_not` no longer show the hint after a successful wait.
+  - `back` now returns once the page, dialog or sheet it closed is gone. It returned while the old page was still sliding away, so the result showed the old page.
 - **New `hot_restart` tool.** It restarts the app from `main()` and returns the first screen, so an agent can start a flow over, or pick up a change to `main()`, without asking you to restart the app. The app stays connected under the same name. It needs an app started with `flutter run`, and doesn't work on web.
 - **Pinocchio can share the app's binding with another package.** `PinocchioBinding` was its own `WidgetsBinding`, so an app that needed another custom binding couldn't use both. Mix the new `PinocchioBindingMixin` into your own binding class and create it with `PinocchioBindingMixin.ensureInitialized(() => AppBinding(...))`. See "Combining with another binding" in `docs/APP_SETUP.md`. `PinocchioBinding.ensureInitialized()` works as before, and now throws a clear error instead of asserting when another binding was installed first.
 - **The error for an already installed binding is always visible.** An error handler around `main()` can swallow it, and the app then stays on its launch screen without a message. This can happen when Pinocchio is initialized inside `SentryFlutter.init`'s `appRunner`. The error is now printed as well as thrown, and `docs/APP_SETUP.md` shows the right order with Sentry.

@@ -54,7 +54,9 @@ void registerPressBackButtonExtension({
   );
 }
 
-/// Presses the back button, first waiting for any route transition to finish.
+/// Presses the back button, first waiting for any route transition to finish,
+/// and returns once the transition it started has finished too. Until then the
+/// semantics tree still shows the old page.
 ///
 /// Popping mid-transition breaks a page-based `Navigator` (the shape
 /// `go_router` produces) that refuses the pop: it trips an assertion in
@@ -80,7 +82,13 @@ Future<PinocchioExtensionResult> pressBackButton({
   }
 
   // Acts like a normal, non-predictive back.
+  final leaving = topRoutes();
   final didPop = await handlePopRoute();
+  // Without frames (app hidden) the transition can't finish. A timeout is not
+  // an error here: the back press was delivered.
+  if (WidgetsBinding.instance.framesEnabled) {
+    await waitForRouteTransitions(timeout: transitionTimeout, leaving: leaving);
+  }
   return PinocchioExtensionResult.success({
     'didPop': didPop,
     'message': didPop

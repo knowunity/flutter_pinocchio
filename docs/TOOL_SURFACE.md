@@ -128,8 +128,9 @@ Rules, each backed by a measured failure:
 1. **Action, effect and the fresh screen in one result.** Never make the agent ask "did it work?".
 2. **A `route:` line on every result.** The agent always knows which screen it is on.
 3. **A toggle-aware `Δ` line.** The fingerprint includes semantic *states*, so selecting a tile reads
-   as `Δ: e31 [selected]` instead of a false "unchanged". A result that really is unchanged keeps a
-   hint about native dialogs.
+   as `Δ: e31 [selected]` instead of a false "unchanged". Elements that only moved, as after a
+   short scroll, read as `Δ: 3 element(s) moved`. A result that really is unchanged keeps a
+   hint about native dialogs, except after `wait_for` and `wait_for_not`, which don't act on anything.
 4. **Errors are recovery scripts:** what happened, the current state, the alternatives, and the
    explicit next step. A stale-uid error *embeds the fresh snapshot*. An ambiguous label lists the
    candidates with their uids. Never silently pick the first match.

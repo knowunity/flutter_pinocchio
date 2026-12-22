@@ -54,6 +54,20 @@ void main() {
     expect(await navigate('/home'), startsWith('Navigated to /home.'));
   });
 
+  test('waits do not hint at a missed target on an unchanged screen', () async {
+    for (final (tool, text) in [
+      ('wait_for', 'Biology'),
+      ('wait_for_not', 'Chemistry'),
+    ]) {
+      final result = await server.callbacks[tool]!({'text': text}, toolExtra);
+      expect(
+        (result.content.first as TextContent).text,
+        isNot(contains('Δ: unchanged')),
+        reason: tool,
+      );
+    }
+  });
+
   group('navigateOutcome', () {
     test('is a success when asked for the current route', () {
       expect(

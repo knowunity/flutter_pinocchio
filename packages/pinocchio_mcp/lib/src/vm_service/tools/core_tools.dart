@@ -250,6 +250,7 @@ void registerCoreTools(AppToolServer server, ToolRunner runner) {
           if (await screenContains(connector, q)) {
             return conn.buildResult(
               'Found "${args['text']}" after ${sw.elapsedMilliseconds}ms.',
+              expectChange: false,
             );
           }
           await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -303,6 +304,7 @@ void registerCoreTools(AppToolServer server, ToolRunner runner) {
           if (!await screenContains(connector, q)) {
             return conn.buildResult(
               'Gone: "${args['text']}" disappeared after ${sw.elapsedMilliseconds}ms.',
+              expectChange: false,
             );
           }
           await Future<void>.delayed(const Duration(milliseconds: 300));

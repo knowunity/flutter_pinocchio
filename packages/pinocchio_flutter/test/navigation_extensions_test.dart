@@ -88,6 +88,9 @@ void main() {
           return navigator.key.currentState!.maybePop();
         },
       );
+      // One frame before the pop and one after it, as the spinner keeps
+      // scheduling frames.
+      await tester.pump(const Duration(milliseconds: 16));
       await tester.pump(const Duration(milliseconds: 16));
 
       expect(await resultFuture, isA<PinocchioExtensionSuccess>());
@@ -128,4 +131,34 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  for (final (name, route) in [
+    ('page', MaterialPageRoute<void>(builder: (_) => const Text('top'))),
+    (
+      'dialog',
+      RawDialogRoute<void>(pageBuilder: (_, _, _) => const Text('top')),
+    ),
+  ]) {
+    testWidgets('returns only once the popped $name is gone', (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(navigatorKey: navigatorKey, home: const SizedBox()),
+      );
+      navigatorKey.currentState!.push(route);
+      await tester.pumpAndSettle();
+
+      var done = false;
+      final resultFuture = pressBackButton(
+        handlePopRoute: navigatorKey.currentState!.maybePop,
+      ).whenComplete(() => done = true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('top'), findsOneWidget);
+      expect(done, isFalse);
+
+      await tester.pumpAndSettle();
+      expect(await resultFuture, isA<PinocchioExtensionSuccess>());
+      expect(find.text('top'), findsNothing);
+    });
+  }
 }
