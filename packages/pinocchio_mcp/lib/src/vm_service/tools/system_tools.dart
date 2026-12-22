@@ -29,11 +29,15 @@ void registerSystemTools(AppToolServer server, ToolRunner runner) {
       annotations: const ToolAnnotations(title: 'Hot Restart'),
       inputSchema: const ToolInputSchema(properties: {}),
       callback: runner.wrap('hot_restart', (args, conn) async {
-        await conn.connector.hotRestart();
-        // Both belong to the old isolate.
-        conn
-          ..lastSnapshot = null
-          ..lastLogCursor = null;
+        try {
+          await conn.connector.hotRestart();
+        } finally {
+          // Both belong to the old isolate, which is also gone when the
+          // restart fails halfway, e.g. at a breakpoint in main().
+          conn
+            ..lastSnapshot = null
+            ..lastLogCursor = null;
+        }
         return conn.buildResult('Hot restart completed.', expectChange: false);
       }),
     );
