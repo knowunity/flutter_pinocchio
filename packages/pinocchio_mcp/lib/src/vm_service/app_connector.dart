@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:pinocchio_mcp/src/vm_service/pinocchio_extensions.dart';
 
 export 'package:pinocchio_mcp/src/vm_service/pinocchio_extensions.dart';
@@ -48,6 +50,24 @@ class HotRestartException implements Exception {
   String toString() => message;
 }
 
+/// Exception thrown when a connected app does not answer a call in time.
+class AppNotAnsweringException implements TimeoutException {
+  const AppNotAnsweringException(this.duration);
+
+  @override
+  final Duration duration;
+
+  @override
+  String get message =>
+      'No answer from the app after ${duration.inSeconds} s. Check that the '
+      'app is in the foreground, the device is awake, and the app is not '
+      'paused in the debugger. Then call screen before you retry: the app may '
+      'still carry out this call once it answers again.';
+
+  @override
+  String toString() => message;
+}
+
 /// A connection to one app's `pinocchio.*` extensions.
 abstract interface class AppConnector {
   bool get isConnected;
@@ -63,21 +83,25 @@ abstract interface class AppConnector {
   /// should go through [CustomExtensionCall.callCustomExtension], which
   /// validates them first.
   ///
-  /// Throws [NotConnectedException] if not connected, or
-  /// [VmServiceExtensionException] if the extension fails or is missing.
+  /// Throws [NotConnectedException] if not connected,
+  /// [VmServiceExtensionException] if the extension fails or is missing, or
+  /// [AppNotAnsweringException] if the app does not answer in time.
   Future<Map<String, dynamic>> call(
     String extensionName, [
     Map<String, dynamic> args = const {},
   ]);
 
   /// Returns whether the reload succeeded.
+  ///
+  /// Throws [AppNotAnsweringException] if there is no answer in time.
   Future<bool> hotReload();
 
   /// Restarts the app from `main()` and moves the connection to its new
   /// isolate. Completes once the app has drawn its first frame.
   ///
-  /// Throws [NotConnectedException] if not connected, or
-  /// [HotRestartException] if the restart failed.
+  /// Throws [NotConnectedException] if not connected,
+  /// [HotRestartException] if the restart failed, or
+  /// [AppNotAnsweringException] if there is no answer in time.
   Future<void> hotRestart();
 
   /// Safe to call when already closed.
