@@ -216,21 +216,24 @@ Snapshot parseSnapshot(Map<String, dynamic> resp, {int? logsSince}) {
   );
 }
 
-/// Collapses parent/child semantic nodes at the same position (wrapper tappable +
-/// inner button, repeated labels) into one entry, keeping the most specific role
+/// Collapses parent/child semantic nodes at the same position (tappable + its
+/// label or icon, repeated labels) into one entry, keeping the most specific role
 /// and — critically — the id of the node that can actually receive the tap.
 List<Entry> collapseOverlapping(List<Entry> raw) {
   final out = <Entry>[];
   final merged = <Entry, List<List<num>>>{};
   for (final e in raw) {
     Entry? home;
-    for (final m in out) {
+    // Innermost first: a label belongs to the child, not the root behind it.
+    for (final m in out.reversed) {
       final sameSpot = (m.cx - e.cx).abs() <= 8 && (m.cy - e.cy).abs() <= 8;
       final nameCompatible =
           m.name.isEmpty || e.name.isEmpty || m.name == e.name;
       // Two scroll containers at the same spot (a full-screen page view and
       // the list inside it) are different targets for scroll_to.
       final bothScroll = m.scrolls && e.scrolls;
+      // Each has its own tap action: one uid can't stand for both.
+      final bothTap = m.actions.contains('tap') && e.actions.contains('tap');
       // A full-screen root and a row centred on it share a centre but are
       // different elements: only merge rects within 2x of each other. Check
       // every rect merged so far, since a merge shrinks m.rect to the smallest.
@@ -241,7 +244,11 @@ List<Entry> collapseOverlapping(List<Entry> raw) {
             r[3] <= 2 * e.rect[3] &&
             e.rect[3] <= 2 * r[3],
       );
-      if (sameSpot && nameCompatible && !bothScroll && similarSize) {
+      if (sameSpot &&
+          nameCompatible &&
+          !bothScroll &&
+          !bothTap &&
+          similarSize) {
         home = m;
         break;
       }

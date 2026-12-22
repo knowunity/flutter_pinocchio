@@ -205,6 +205,50 @@ void main() {
       }
     });
 
+    test(
+      'keeps a tappable root and a tappable child of the same size apart',
+      () {
+        final root = Entry(
+          id: 2,
+          role: 'tappable',
+          name: '',
+          actions: ['tap'],
+          rect: [0, 0, 400, 800],
+        );
+        final child = Entry(
+          id: 9,
+          role: 'tappable',
+          name: 'Skip',
+          key: 'skip',
+          actions: ['tap'],
+          rect: [0, 0, 400, 800],
+        );
+        final out = collapseOverlapping([root, child]);
+        expect(out.map((e) => e.id), [2, 9]);
+        expect(out.first.name, isEmpty);
+        expect(out.first.key, isNull);
+        expect(out.last.name, 'Skip');
+        expect(out.last.key, 'skip');
+      },
+    );
+
+    test('merges a label into the tappable child, not the root behind it', () {
+      final out = collapseOverlapping([
+        for (final id in [2, 9])
+          Entry(
+            id: id,
+            role: 'tappable',
+            name: '',
+            actions: ['tap'],
+            rect: [0, 0, 400, 800],
+          ),
+        Entry(id: 10, role: 'text', name: 'Skip', rect: [0, 0, 400, 800]),
+      ]);
+      expect(out.map((e) => e.id), [2, 9]);
+      expect(out.first.name, isEmpty);
+      expect(out.last.name, 'Skip');
+    });
+
     test('does not merge nodes that are far apart', () {
       final a = Entry(id: 1, role: 'button', name: 'A', rect: [0, 0, 40, 40]);
       final b = Entry(
