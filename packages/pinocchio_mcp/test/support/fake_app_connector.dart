@@ -67,6 +67,12 @@ class FakeAppConnector implements AppConnector {
   @override
   Future<bool> hotReload() async => true;
 
+  /// Runs on `hotRestart`, e.g. to change [tree] or throw.
+  void Function()? onHotRestart;
+
+  @override
+  Future<void> hotRestart() async => onHotRestart?.call();
+
   @override
   Future<void> disconnect() async {
     disconnectCount++;
