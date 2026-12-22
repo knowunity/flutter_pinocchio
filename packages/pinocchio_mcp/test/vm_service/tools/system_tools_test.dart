@@ -55,4 +55,19 @@ void main() {
     expect(result.isError, isTrue);
     expect(textsOf(result).single, 'hot_restart failed: No service.');
   });
+
+  test('a restart that fails halfway drops the old screen', () async {
+    app.onHotRestart = () {
+      app.tree = _screen('Home');
+      throw const HotRestartException('Paused.');
+    };
+    await hotRestart();
+
+    final result = await server.callbacks['long_press']!(const {
+      'label': 'Checkout',
+    }, toolExtra);
+
+    expect(result.isError, isTrue);
+    expect(textsOf(result).single, contains('no element labeled "Checkout"'));
+  });
 }
