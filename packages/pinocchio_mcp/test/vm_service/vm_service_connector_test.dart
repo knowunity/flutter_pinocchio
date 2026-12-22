@@ -89,16 +89,22 @@ void main() {
     late String uri;
 
     /// Starts a VM service that answers only the methods in [answers], each
-    /// after its delay in [delays].
+    /// after its delay in [delays]. An answer with a `code` is an error.
+    ///
+    /// Announces [services] once the client listens to the service stream.
+    /// [onRequest] runs before each answer, e.g. to change [answers].
     Future<void> serve(
       Map<String, Map<String, dynamic>> answers, {
       Map<String, Duration> delays = const {},
+      List<String> services = const [],
+      void Function(String method)? onRequest,
     }) async {
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       uri = 'ws://127.0.0.1:${server.port}/ws';
       server.transform(WebSocketTransformer()).listen((socket) {
         socket.listen((message) {
           final request = jsonDecode(message as String) as Map<String, dynamic>;
+          onRequest?.call(request['method'] as String);
           final result = answers[request['method']];
           if (result == null) return; // Never answer, like a stuck app.
           final delay = delays[request['method']] ?? Duration.zero;
@@ -108,9 +114,13 @@ void main() {
               jsonEncode({
                 'jsonrpc': '2.0',
                 'id': request['id'],
-                'result': result,
+                result.containsKey('code') ? 'error' : 'result': result,
               }),
             );
+            if (request['method'] != 'streamListen') return;
+            for (final service in services) {
+              socket.add(jsonEncode(_serviceRegistered(service)));
+            }
           });
         });
       });
@@ -167,8 +177,169 @@ void main() {
 
       expect(await connector.hotReload(), isTrue);
     });
+
+    group('then hotRestart', () {
+      const firstFrame = 'ext.flutter.didSendFirstFrameRasterizedEvent';
+      const getVersion =
+          '${PinocchioExtensions.prefix}${PinocchioExtensions.getVersion}';
+      late Map<String, Map<String, dynamic>> answers;
+      late List<Object?> requests;
+
+      setUp(() {
+        requests = [];
+        answers = {
+          ..._pinocchioApp,
+          'streamListen': {'type': 'Success'},
+          's0.hotRestart': {'type': 'Success'},
+          firstFrame: {'enabled': 'true'},
+          getVersion: {'platform': 'ios'},
+        };
+      });
+
+      Future<VmServiceConnector> connect({
+        List<String> services = const ['hotRestart'],
+        void Function(String method)? onRequest,
+      }) async {
+        await serve(
+          answers,
+          services: services,
+          onRequest: (method) {
+            requests.add(method);
+            onRequest?.call(method);
+          },
+        );
+        final connector = VmServiceConnector();
+        addTearDown(connector.disconnect);
+        await connector.connect(uri, timeout: const Duration(seconds: 5));
+        return connector;
+      }
+
+      Map<String, dynamic> vmWith(List<String> isolateIds) => {
+        'type': 'VM',
+        'isolates': [
+          for (final id in isolateIds)
+            {'type': '@Isolate', 'id': id, 'name': 'main'},
+        ],
+      };
+
+      test('waits for the new isolate and its first frame', () async {
+        var vmReads = 0;
+        var frameReads = 0;
+        final connector = await connect(
+          onRequest: (method) {
+            if (!requests.contains('s0.hotRestart')) return;
+            // The old isolate is still listed, and the new one comes late.
+            if (method == 'getVM') {
+              answers['getVM'] = vmWith([
+                'isolates/1',
+                if (++vmReads > 1) 'isolates/2',
+              ]);
+            }
+            if (method == firstFrame) {
+              answers[firstFrame] = {'enabled': '${++frameReads > 1}'};
+            }
+          },
+        );
+
+        await connector.hotRestart();
+
+        expect(vmReads, 2);
+        expect(frameReads, 2);
+        expect(connector.isConnected, isTrue);
+      });
+
+      test('returns without a first frame, like in a hidden app', () async {
+        answers[firstFrame] = {'enabled': 'false'};
+        final connector = await connect(
+          onRequest: (method) {
+            if (method == 's0.hotRestart') {
+              answers['getVM'] = vmWith(['isolates/2']);
+            }
+          },
+        );
+
+        await connector.hotRestart(
+          firstFrameTimeout: const Duration(milliseconds: 200),
+        );
+      });
+
+      test('fails when no new isolate runs pinocchio, then recovers', () async {
+        final connector = await connect();
+
+        await expectLater(
+          connector.hotRestart(
+            isolateTimeout: const Duration(milliseconds: 200),
+          ),
+          throwsA(_hotRestartError('main() still initializes')),
+        );
+
+        // main() is fixed; the old isolate no longer answers.
+        answers[getVersion] = {'code': 105, 'message': 'collected'};
+        answers['getVM'] = vmWith(['isolates/2']);
+        await connector.hotRestart();
+      });
+
+      test('fails when the app was not started with flutter run', () async {
+        final connector = await connect(services: const []);
+
+        await expectLater(
+          connector.hotRestart(),
+          throwsA(_hotRestartError('started with `flutter run`')),
+        );
+      });
+
+      test('refuses a web app, which the restart would break', () async {
+        answers[getVersion] = {'platform': 'web'};
+        final connector = await connect();
+
+        await expectLater(
+          connector.hotRestart(),
+          throwsA(_hotRestartError('Web apps')),
+        );
+        expect(requests, isNot(contains('s0.hotRestart')));
+      });
+
+      test('a rejected restart fails and keeps the connection', () async {
+        answers['s0.hotRestart'] = {
+          'code': -32603,
+          'message': 'Unable to restart',
+        };
+        final connector = await connect();
+
+        await expectLater(
+          connector.hotRestart(),
+          throwsA(_hotRestartError('Unable to restart')),
+        );
+        expect(
+          await connector.call('didSendFirstFrameRasterizedEvent'),
+          containsPair('enabled', 'true'),
+        );
+      });
+    });
   });
 }
+
+Matcher _hotRestartError(String text) => isA<HotRestartException>().having(
+  (e) => e.message,
+  'message',
+  contains(text),
+);
+
+/// The event that announces [service], as the flutter tool's client `s0`.
+Map<String, dynamic> _serviceRegistered(String service) => {
+  'jsonrpc': '2.0',
+  'method': 'streamNotify',
+  'params': {
+    'streamId': 'Service',
+    'event': {
+      'type': 'Event',
+      'kind': 'ServiceRegistered',
+      'timestamp': 0,
+      'service': service,
+      'method': 's0.$service',
+    },
+  },
+};
 
 /// The answers of an app whose only isolate runs pinocchio_flutter.
 const _pinocchioApp = <String, Map<String, dynamic>>{

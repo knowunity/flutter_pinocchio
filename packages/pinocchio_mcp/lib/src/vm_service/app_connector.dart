@@ -38,6 +38,16 @@ class VmServiceExtensionException implements Exception {
   }
 }
 
+/// Exception thrown when a hot restart fails.
+class HotRestartException implements Exception {
+  const HotRestartException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// A connection to one app's `pinocchio.*` extensions.
 abstract interface class AppConnector {
   bool get isConnected;
@@ -62,6 +72,13 @@ abstract interface class AppConnector {
 
   /// Returns whether the reload succeeded.
   Future<bool> hotReload();
+
+  /// Restarts the app from `main()` and moves the connection to its new
+  /// isolate. Completes once the app has drawn its first frame.
+  ///
+  /// Throws [NotConnectedException] if not connected, or
+  /// [HotRestartException] if the restart failed.
+  Future<void> hotRestart();
 
   /// Safe to call when already closed.
   Future<void> disconnect();

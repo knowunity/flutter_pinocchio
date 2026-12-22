@@ -65,7 +65,7 @@ The binding's widget matcher (`WidgetMatcher`) remains only for what semantics c
 | `screenshot` | For pixel questions only. A last resort; the snapshot answers structure. |
 | `logs` | App logs, from the app's `LogCollector`: at most the last 100 lines and 8,000 characters unless `limit` / `max_chars` say otherwise (`0` for no cap). New exceptions are flagged in action results automatically; `logs` is for the details. |
 | `extension(name, args)` | Call an app-specific extension registered with `registerPinocchioExtension`. |
-| `connect(uri, name?)`, `disconnect(app?)`, `apps`, `hot_reload` | Session control. `apps` lists the connected apps. See [Several apps](#several-apps). |
+| `connect(uri, name?)`, `disconnect(app?)`, `apps`, `hot_reload`, `hot_restart` | Session control. `apps` lists the connected apps. `hot_restart` runs the app from `main()` again and returns its first screen; it needs `flutter run` and doesn't work on web. See [Several apps](#several-apps). |
 
 ### What to use when
 
@@ -76,6 +76,7 @@ The binding's widget matcher (`WidgetMatcher`) remains only for what semantics c
 | Fill a field (and submit) | `type`, in one call |
 | Wait for a reply or a load | `wait_for` / `wait_for_not` |
 | Go to screen X | `navigate(route)` |
+| Start over with a clean app state | `hot_restart` |
 | Is this screen broken? | `check_layout` |
 | Does it *look* right? | `screenshot` |
 | Did anything crash? | Flagged in results automatically; `logs` for stack traces |

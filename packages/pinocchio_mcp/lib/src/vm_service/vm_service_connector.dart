@@ -18,10 +18,13 @@ class VmServiceConnector implements AppConnector {
   final _done = Completer<void>();
   VmService? _service;
   String? _isolateId;
+
+  /// What the binding reports as its platform. Read by the first [hotRestart].
+  String? _platform;
   StreamSubscription<Event>? _serviceEventSubscription;
 
-  /// Whether the service event stream answered, so hot reload can find the
-  /// flutter tool's `reloadSources` service.
+  /// Whether the service event stream answered, so hot reload and hot restart
+  /// can find the flutter tool's services.
   bool _serviceStreamJoined = false;
 
   final Map<String, String?> _registeredServices = {};
@@ -239,14 +242,110 @@ class VmServiceConnector implements AppConnector {
     }
   }
 
+  @override
+  Future<void> hotRestart({
+    Duration isolateTimeout = connectTimeout,
+    Duration firstFrameTimeout = const Duration(seconds: 10),
+  }) async {
+    _ensureConnected();
+
+    // The web debugger's hotRestart only works after `flutter run` compiled
+    // for it. Called on its own it fails and takes the running app down.
+    // Asked once: after a restart into a broken main() nobody would answer.
+    _platform ??=
+        (await call(PinocchioExtensions.getVersion))['platform'] as String?;
+    if (_platform == 'web') {
+      throw const HotRestartException(
+        'Web apps cannot be hot restarted from here. Press R in the '
+        '`flutter run` terminal instead, then disconnect and connect again.',
+      );
+    }
+
+    _logger.info('Performing hot restart');
+
+    final method = _serviceStreamJoined
+        ? await _waitForServiceRegistration('hotRestart')
+        : null;
+    if (method == null) {
+      throw const HotRestartException(
+        'No hot restart service found. The app must be started with '
+        '`flutter run`, and that process must still be running.',
+      );
+    }
+
+    try {
+      await _service!.callMethod(method);
+    } on RPCError catch (err) {
+      _logger.severe('Hot restart failed', err);
+      throw HotRestartException(
+        '${err.message.trim()}. Check the `flutter run` output, e.g. for a '
+        'compile error.',
+      );
+    }
+
+    _isolateId = await _waitForNewIsolate(_isolateId!, isolateTimeout);
+    _logger.info('Restarted into isolate: $_isolateId');
+    await _waitForFirstFrame(firstFrameTimeout);
+  }
+
+  /// Waits for an isolate other than [oldIsolateId] to register the pinocchio
+  /// extensions, which happens some time into the app's `main()`.
+  Future<String> _waitForNewIsolate(
+    String oldIsolateId,
+    Duration timeout,
+  ) async {
+    final sw = Stopwatch()..start();
+    while (true) {
+      _ensureConnected(); // The app may quit while it restarts.
+      try {
+        return await _findIsolateWithPinocchioExtensions(
+          except: oldIsolateId,
+        ).timeout(timeout);
+      } on Exception catch (err) {
+        if (sw.elapsed >= timeout) {
+          _logger.severe('No new isolate after the hot restart', err);
+          throw HotRestartException(
+            'The app restarted, but Pinocchio did not start within '
+            '${timeout.inSeconds} s. Check that main() still initializes '
+            'pinocchio_flutter and does not fail before that.',
+          );
+        }
+      }
+      await Future<void>.delayed(_restartPollInterval);
+    }
+  }
+
+  /// Waits until the app has drawn its first frame. Before that the screen is
+  /// empty, e.g. while `main()` still runs its setup ahead of `runApp`.
+  ///
+  /// Gives up silently after [timeout]: a hidden app draws no frames.
+  Future<void> _waitForFirstFrame(Duration timeout) async {
+    final sw = Stopwatch()..start();
+    while (sw.elapsed < timeout) {
+      try {
+        final response = await call(
+          'didSendFirstFrameRasterizedEvent',
+        ).timeout(timeout);
+        if (response['enabled'] == 'true') return;
+      } on TimeoutException {
+        break;
+      }
+      await Future<void>.delayed(_restartPollInterval);
+    }
+    _logger.warning('No first frame within $timeout after the hot restart');
+  }
+
+  static const _restartPollInterval = Duration(milliseconds: 100);
+
   /// Extension whose presence marks the isolate running pinocchio_flutter.
   static const _probeExtension =
       '${PinocchioExtensions.prefix}${PinocchioExtensions.getLogs}';
 
-  /// Finds the first isolate that has the pinocchio extensions.
+  /// Finds the first isolate that has the pinocchio extensions, skipping the
+  /// one with the id [except].
   ///
   /// Throws an exception if no suitable isolate is found.
-  Future<String> _findIsolateWithPinocchioExtensions() async {
+  Future<String> _findIsolateWithPinocchioExtensions({String? except}) async {
     final vm = await _service!.getVM();
     if (vm.isolates == null || vm.isolates!.isEmpty) {
       throw Exception('No isolates found in the VM');
@@ -254,7 +353,7 @@ class VmServiceConnector implements AppConnector {
 
     // Find the first isolate that has the getLogs extension
     for (final isolateRef in vm.isolates!) {
-      if (isolateRef.id == null) {
+      if (isolateRef.id == null || isolateRef.id == except) {
         continue;
       }
 

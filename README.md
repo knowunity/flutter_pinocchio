@@ -136,7 +136,7 @@ The core loop is `screen` / `tap` / `type` / `wait_for` / `wait_for_not`; the re
 | Waiting | `wait_for`, `wait_for_not` |
 | Navigation | `navigate` |
 | Diagnostics | `check_layout`, `screenshot`, `logs`, `extension` |
-| Session | `connect`, `disconnect`, `apps`, `hot_reload` |
+| Session | `connect`, `disconnect`, `apps`, `hot_reload`, `hot_restart` |
 
 Targets resolve in the order `uid` ≫ `key` > `label` ≫ `x,y`. Every action returns the settled
 screen with a `route:` line and a `Δ` change line. The full reference and result format are in
