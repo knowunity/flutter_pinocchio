@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:logging/logging.dart' as logging;
 import 'package:pinocchio_mcp/src/server_options.dart';
 import 'package:pinocchio_mcp/src/version.g.dart';
+import 'package:pinocchio_mcp/src/vm_service/connection_registry.dart';
 import 'package:pinocchio_mcp/src/vm_service/vm_service_context.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
@@ -47,7 +48,11 @@ visual/pixel questions the element list cannot answer.
 
 /// Runs the Pinocchio MCP server with the given [config].
 ///
-/// Sets up logging, creates the MCP server with tools, and runs it over stdio.
+/// Sets up logging, creates the MCP server with tools, and runs it over stdio
+/// until stdin closes or a SIGINT or SIGTERM arrives. Returns the exit code.
+///
+/// A `connect` call still in flight can keep the process alive after this
+/// returns, so pass the result to [exit] when nothing else needs to run.
 Future<int> runMcpServer(ServerConfig config) async {
   setupLogging(config.logLevel, config.logFile);
 
@@ -66,7 +71,7 @@ Future<int> runMcpServer(ServerConfig config) async {
 
   vmService.registerTools(server);
 
-  return _runStdioServer(server);
+  return _runStdioServer(server, vmService.connections);
 }
 
 void setupLogging(String logLevelName, String? logFile) {
@@ -100,10 +105,20 @@ String _formatTime(DateTime time) {
       '${time.second.toString().padLeft(2, '0')}';
 }
 
-Future<int> _runStdioServer(McpServer server) async {
+Future<int> _runStdioServer(
+  McpServer server,
+  ConnectionRegistry connections,
+) async {
   final logger = logging.Logger('main');
 
   final transport = StdioServerTransport();
+  final exitSignal = ExitSignal();
+  final closed = Completer<void>();
+
+  // Set before connecting: stdin may already be closed.
+  server.server.onclose = () {
+    if (!closed.isCompleted) closed.complete();
+  };
 
   try {
     logger.fine('Running MCP server on stdio');
@@ -111,14 +126,24 @@ Future<int> _runStdioServer(McpServer server) async {
     logger.info('Server started');
   } catch (e, st) {
     logger.severe('Error when starting the Stdio transport', e, st);
+    exitSignal.dispose();
     return 1;
   }
 
-  final signal = await ExitSignal().wait;
-  logger.info('Received ${signal.name}, stopping');
+  final reason = await Future.any([
+    exitSignal.wait.then((signal) => 'Received ${signal.name}'),
+    closed.future.then((_) => 'Stdin closed'),
+  ]);
+  logger.info('$reason, stopping');
+  exitSignal.dispose();
 
   await server.close();
   await transport.close();
+  try {
+    await connections.closeAll().timeout(const Duration(seconds: 5));
+  } catch (e, st) {
+    logger.warning('Failed to disconnect all apps: $e', e, st);
+  }
   logger.info('Stopped');
   return 0;
 }
@@ -143,11 +168,12 @@ class ExitSignal {
   void _handleSignal(ProcessSignal signal) {
     if (!_completer.isCompleted) {
       _completer.complete(signal);
-      _cleanup();
+      dispose();
     }
   }
 
-  void _cleanup() {
+  /// Stops listening for signals.
+  void dispose() {
     _sigtermSubscription?.cancel();
     _sigintSubscription.cancel();
   }
