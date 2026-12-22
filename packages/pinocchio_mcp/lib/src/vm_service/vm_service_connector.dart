@@ -19,7 +19,8 @@ class VmServiceConnector implements AppConnector {
   VmService? _service;
   String? _isolateId;
 
-  /// What the binding reports as its platform. Read by the first [hotRestart].
+  /// The platform from the last `getVersion` answer, which the `connect` tool
+  /// asks for. Kept because a paused app could not answer [hotRestart].
   String? _platform;
   StreamSubscription<Event>? _serviceEventSubscription;
 
@@ -194,6 +195,9 @@ class VmServiceConnector implements AppConnector {
       }
 
       _logger.finest('Extension response: $responseJson');
+      if (extensionName == PinocchioExtensions.getVersion) {
+        _platform = responseJson['platform'] as String?;
+      }
 
       return responseJson;
     } on RPCError catch (e) {
@@ -251,9 +255,6 @@ class VmServiceConnector implements AppConnector {
 
     // The web debugger's hotRestart only works after `flutter run` compiled
     // for it. Called on its own it fails and takes the running app down.
-    // Asked once: after a restart into a broken main() nobody would answer.
-    _platform ??=
-        (await call(PinocchioExtensions.getVersion))['platform'] as String?;
     if (_platform == 'web') {
       throw const HotRestartException(
         'Web apps cannot be hot restarted from here. Press R in the '

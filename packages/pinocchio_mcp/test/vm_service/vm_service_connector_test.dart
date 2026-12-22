@@ -211,6 +211,8 @@ void main() {
         final connector = VmServiceConnector();
         addTearDown(connector.disconnect);
         await connector.connect(uri, timeout: const Duration(seconds: 5));
+        // The connect tool's version check.
+        await connector.call(PinocchioExtensions.getVersion);
         return connector;
       }
 
@@ -286,6 +288,19 @@ void main() {
           connector.hotRestart(),
           throwsA(_hotRestartError('started with `flutter run`')),
         );
+      });
+
+      test('restarts an app that is paused in the debugger', () async {
+        final connector = await connect(
+          onRequest: (method) {
+            if (method == 's0.hotRestart') {
+              answers['getVM'] = vmWith(['isolates/2']);
+            }
+          },
+        );
+        answers.remove(getVersion); // Never answers.
+
+        await connector.hotRestart().timeout(const Duration(seconds: 5));
       });
 
       test('refuses a web app, which the restart would break', () async {
