@@ -12,6 +12,7 @@
 - **`back` no longer breaks navigation when pressed while a screen is still sliding in.** It popped right away. A page-based `Navigator`, such as the one `go_router` builds, refuses a pop while the route is still animating in, and then trips an assertion in `navigator.dart`. After that, every navigation failed for the rest of the session. The binding now waits for the route transition or back gesture to finish before it pops. Other animations, such as a loading spinner, don't hold it up. If a transition is still running after 5 seconds, `back` returns an error and doesn't pop.
 - **`connect` takes the VM service URI as `flutter run` prints it.** It only took the `ws://…/ws` form, so you had to rewrite `http://127.0.0.1:PORT/TOKEN=/` by hand. It now also takes the `http` and `https` forms and a DevTools link. Anything else gets an error that shows the expected form.
 - **The server exits when the agent goes away.** `pinocchio_mcp` only stopped on SIGINT or SIGTERM, so an agent that crashed or disconnected without a signal left a server process behind. It now also stops when stdin closes, and disconnects every app before it exits. If the server fails to start, it now exits with code 1 instead of 0.
+- **A tap no longer goes to the full-screen root when a tappable child covers it.** The snapshot merged the two into one line with the root's uid but the child's key and name, so tapping it ran the root's action. Elements that each have their own tap action now keep their own lines.
 
 # 0.6.3
 
